@@ -1,0 +1,86 @@
+import { useRef } from 'react';
+
+import { selectShownState, useGameStore } from '../store/gameStore';
+import { introDuration } from './motion';
+import { burst, clearParticles } from './Particles';
+import { useFrame } from './r3f';
+import { COLORS } from './theme';
+import { timeline } from './timeline';
+
+const CONFETTI = [COLORS.block, COLORS.coin, '#5aa6d6', '#7cc07a', '#fff4e0', '#c77dd8'];
+
+function eachBit(bits: number, visit: (index: number) => void): void {
+  for (let i = 0; bits >> i !== 0; i++) if ((bits >> i) & 1) visit(i);
+}
+
+/**
+ * Turns store changes into scene events (intro, drop-in, sparkles, debris, confetti).
+ * Must be the first child of the Canvas so its frame callback runs before the pieces read `timeline`.
+ */
+export function Director() {
+  const seen = useRef({ intro: -1, epoch: -1, win: false, coins: 0, broken: 0 });
+
+  useFrame(({ clock }) => {
+    const now = clock.getElapsedTime();
+    const store = useGameStore.getState();
+    const level = store.session.level;
+    const shown = selectShownState(store);
+    const last = seen.current;
+    const sync = () => {
+      last.coins = shown.coins;
+      last.broken = shown.broken;
+      last.win = store.winVisible;
+    };
+
+    if (store.introSerial !== last.intro) {
+      last.intro = store.introSerial;
+      last.epoch = store.epoch;
+      // The R3F clock restarts with every Canvas, so reset every mark, not just the intro.
+      const skip = timeline.instant ? 100 : 0;
+      timeline.introAt = now - skip;
+      timeline.dropAt = now - skip + introDuration(level) * 0.55;
+      timeline.resetAt = -Infinity;
+      timeline.winAt = -Infinity;
+      timeline.landedAt = -Infinity;
+      clearParticles();
+      sync();
+      return;
+    }
+    if (store.epoch !== last.epoch) {
+      last.epoch = store.epoch;
+      timeline.dropAt = now;
+      timeline.resetAt = now;
+      timeline.winAt = -Infinity;
+      sync();
+      return;
+    }
+
+    eachBit(shown.coins & ~last.coins, (i) => {
+      const coin = level.coins[i];
+      if (!coin) return;
+      burst({
+        x: coin.x, y: 0.6, z: coin.z, count: 16, colors: [COLORS.coin, '#fff2b0'],
+        speed: [1.2, 2.6], lift: [1.5, 3.5], size: [0.05, 0.09], life: 0.6, gravity: 6,
+      });
+    });
+    eachBit(shown.broken & ~last.broken, (i) => {
+      const cell = level.crumbles[i];
+      if (!cell) return;
+      burst({
+        x: cell.x, y: -0.05, z: cell.z, count: 12, colors: [COLORS.crumble, COLORS.crumbleDark, '#e4d8c3'],
+        speed: [0.4, 1.4], lift: [0.5, 1.8], size: [0.05, 0.11], life: 0.7, gravity: 9, spread: 0.6,
+      });
+    });
+    if (store.winVisible && !last.win) {
+      timeline.winAt = now;
+      const { x, z } = level.goal;
+      burst({
+        x, y: 0.2, z, count: 90, colors: CONFETTI, flat: true,
+        speed: [1.5, 4.2], lift: [5, 9], size: [0.09, 0.15], life: 1.9, gravity: 9, spread: 0.4,
+      });
+    }
+    sync();
+  });
+
+  return null;
+}

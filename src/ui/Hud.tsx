@@ -1,0 +1,102 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { selectShownState, useGameStore } from '../store/gameStore';
+import { Button } from './Button';
+import { STRINGS } from './strings';
+import { UI } from './theme';
+
+/** Heights the HUD covers, so the camera can fit the board between them. */
+export const HUD_TOP_HEIGHT = 64;
+export const HUD_BOTTOM_HEIGHT = 76;
+
+function countBits(bits: number): number {
+  let count = 0;
+  for (let rest = bits; rest !== 0; rest &= rest - 1) count++;
+  return count;
+}
+
+/** Briefly pops its content whenever `value` changes. */
+function Pop({ value, children }: { value: number; children: ReactNode }) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    scale.setValue(1.35);
+    Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+  }, [value, scale]);
+  return <Animated.View style={{ transform: [{ scale }] }}>{children}</Animated.View>;
+}
+
+export function Hud() {
+  const insets = useSafeAreaInsets();
+  const levelIndex = useGameStore((s) => s.levelIndex);
+  const session = useGameStore((s) => s.session);
+  const showLevels = useGameStore((s) => s.showLevels);
+  const restart = useGameStore((s) => s.restart);
+  const shownCoins = useGameStore((s) => selectShownState(s).coins);
+  const totalCoins = session.level.coins.length;
+  const collectedCoins = countBits(shownCoins);
+
+  return (
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 8 }]}>
+        <Button label={STRINGS.levels} onPress={showLevels} />
+        <View style={styles.title}>
+          <Text style={styles.levelNumber}>{STRINGS.level(levelIndex + 1)}</Text>
+          {totalCoins > 0 && (
+            <Pop value={collectedCoins}>
+              <Text style={[styles.coins, collectedCoins === totalCoins && styles.coinsDone]}>
+                {STRINGS.coins(collectedCoins, totalCoins)}
+              </Text>
+            </Pop>
+          )}
+        </View>
+        <View style={styles.counter}>
+          <Pop value={session.moves}>
+            <Text style={styles.counterValue}>{session.moves}</Text>
+          </Pop>
+          <Text style={styles.counterLabel}>
+            {STRINGS.best} {session.level.minMoves}
+          </Text>
+        </View>
+      </View>
+      <View pointerEvents="box-none" style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
+        <Button label={`↻  ${STRINGS.restart}`} onPress={restart} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  title: { flex: 1, alignItems: 'center' },
+  levelNumber: { fontSize: 18, fontWeight: '700', color: UI.ink },
+  coins: { fontSize: 15, fontWeight: '700', color: UI.coin, marginTop: 2 },
+  coinsDone: { color: UI.success },
+  counter: { minWidth: 72, alignItems: 'flex-end' },
+  counterValue: { fontSize: 24, fontWeight: '700', color: UI.ink, fontVariant: ['tabular-nums'] },
+  counterLabel: { fontSize: 12, color: UI.muted },
+  bottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 16,
+  },
+});

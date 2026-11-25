@@ -23,11 +23,17 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
-## Navigation & Routing
+## This project: Tumble
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameStore.ts`; there is no Expo Router.
+
+- `src/game/` — pure TypeScript game logic (types, roll geometry, rules, session, BFS solver, ASCII parser). No React or three imports.
+- `src/levels/` — bundled levels as ASCII; `minMoves` must equal the solver's result (enforced by tests).
+- `src/scene/` — React Three Fiber scene. Import R3F only through `src/scene/r3f.ts` (native) / `r3f.web.ts` (web preview).
+- `src/ui/` — screens and overlays. `src/store/` — Zustand stores; the logical state changes instantly, the scene only animates queued `RollEvent`s.
+- `src/polyfills.ts` must stay the first import in `index.ts` (three >= 0.186 calls `process.emitWarning`, which React Native lacks).
+- Rules: no `any`, no game logic in components, every level must stay solvable (`npm test`).
+- Web preview: `npx expo start --web`; `?level=3&moves=eesw` opens a level and replays moves.
 
 ## Building with EAS
 

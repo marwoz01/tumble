@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "mobile-game",
-    "slug": "mobile-game",
+    "name": "Tumble",
+    "slug": "tumble",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -20,6 +20,7 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "backgroundColor": "#efe7da"
   }
 }

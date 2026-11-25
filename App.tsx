@@ -1,20 +1,44 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { BackHandler, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { setFeedback } from './src/store/feedback';
+import { useGameStore } from './src/store/gameStore';
+import { GameScreen } from './src/ui/GameScreen';
+import { hapticFeedback } from './src/ui/haptics';
+import { LevelSelectScreen } from './src/ui/LevelSelectScreen';
+import { UI } from './src/ui/theme';
+import { applyWebDebugParams } from './src/ui/webDebug';
+
+setFeedback(hapticFeedback);
+applyWebDebugParams();
 
 export default function App() {
+  const screen = useGameStore((s) => s.screen);
+  const showLevels = useGameStore((s) => s.showLevels);
+
+  // Android back button: from a level go back to the list instead of closing the app.
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (useGameStore.getState().screen !== 'game') return false;
+      showLevels();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [showLevels]);
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        {screen === 'game' ? <GameScreen /> : <LevelSelectScreen />}
+        <StatusBar style="dark" />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  root: { flex: 1, backgroundColor: UI.background },
 });
