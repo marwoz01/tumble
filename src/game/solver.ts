@@ -10,7 +10,7 @@ export interface SolveStats {
 }
 
 export function stateKey(state: GameState): string {
-  return `${blockKey(state.block)}|${state.broken}|${state.coins}`;
+  return `${blockKey(state.block)}|${state.broken}|${state.coins}|${state.tick}|${state.switched}`;
 }
 
 /**

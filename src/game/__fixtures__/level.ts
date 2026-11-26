@@ -8,5 +8,5 @@ export function level(rows: string[], minMoves = 1): Level {
 
 /** A game state with the block at `block` and an untouched board. */
 export function at(block: BlockState): GameState {
-  return { block, broken: 0, coins: 0 };
+  return { block, broken: 0, coins: 0, tick: 0, switched: 0 };
 }

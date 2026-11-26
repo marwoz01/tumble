@@ -16,17 +16,19 @@ Kolejność od najprostszych dla gracza i silnika:
 |---|---|---|---|
 | 2a | **Pola kruszące** | Po zejściu z pola zostaje po nim dziura. Każde pole da się przejść tylko raz. | ✅ zrobione |
 | 2b | **Monety otwierające otwór** | Na planszy leżą monety. Otwór jest zamknięty, dopóki nie zbierzesz wszystkich – zamknięty działa jak zwykła podłoga. | ✅ zrobione |
-| 2c | **Teleporty** | Para pól: stanięcie pionowo na jednym przenosi klocek na drugie. | do zrobienia |
-| 2d | **Pola znikające i pojawiające się** | Pole otwiera się i zamyka. Rytm liczony w ruchach (np. co 2 ruchy), nie w sekundach – patrz decyzja D1. | do zrobienia |
+| 2c | **Teleporty** | Para pól: stanięcie pionowo na jednym przenosi klocek na drugie. | ✅ zrobione |
+| 2d | **Pola w rytmie** | Dwa kolory pól na zmianę: jedne są po ruchu parzystym, drugie po nieparzystym. Rytm w ruchach (D1). | ✅ zrobione |
 | 2e | **Platformy przenoszące** | Platforma jeździ po torze o jedno pole na każdy ruch gracza i wiezie klocek, który na niej stoi. | do zrobienia |
-| 2f | Przyciski (z pierwotnej specyfikacji) | Stanięcie na przycisku otwiera/zamyka most. | później |
+| 2f | **Przyciski i mosty** | Każde wciśnięcie przycisku przełącza wszystkie mosty: otwarte się zamykają, zamknięte otwierają. | ✅ zrobione |
 
 Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadzające.
 
 ## Etap 3 – więcej poziomów
 
 - Paczki poziomów (np. po 15) z mechanikami z etapu 2, rosnąca trudność.
-- Generator poziomów oparty na solverze (narzędzie dla nas, nie w grze).
+- ✅ Generator poziomów (`npm run generate`): wyżarzanie na planszach ASCII, solver ocenia każdą wersję.
+  Szuka planszy z najdłuższym minimum w zadanym zakresie, która używa wymaganych mechanik i jest zwarta.
+  Narzędzie dla nas – wyniki przeglądamy i wybieramy ręcznie.
 - Podpowiedź: solver zna najkrótszą drogę z bieżącej pozycji, więc pokazuje strzałką następny dobry ruch.
   Ograniczona liczba podpowiedzi, kolejne np. za reklamę z nagrodą.
 
@@ -54,8 +56,7 @@ Wymagania techniczne (dlatego to ostatni etap):
 
 ## Decyzje do podjęcia
 
-- **D1 – pola otwierane w czasie czy w ruchach?** Rekomendacja: w ruchach. Wtedy to wciąż łamigłówka
-  (myślenie, a nie refleks) i solver policzy minimum. Wersja na czas zamienia grę w zręcznościówkę.
+- ~~D1 – pola otwierane w czasie czy w ruchach?~~ Ustalone: w ruchach.
 - **D2 – życia a spadki.** Spadek jest w tej grze głównym sposobem uczenia się planszy, więc odbieranie życia
   za każdy spadek może frustrować. Do ustalenia przed etapem 5.
 - **D3 – co jest walutą skórek** (gwiazdki za minimum ruchów vs monety). Do ustalenia przed etapem 4.

@@ -52,10 +52,15 @@ describe('bundled levels', () => {
   });
 
   it('no mechanic appears before the level that introduces it', () => {
-    const uses = (rows: readonly string[]): Mechanic[] => {
-      const text = rows.join('');
-      return [...(text.includes('x') ? ['crumble' as const] : []), ...(text.includes('c') ? ['coin' as const] : [])];
+    const markers: Readonly<Record<Mechanic, RegExp>> = {
+      crumble: /x/,
+      coin: /c/,
+      teleport: /T/,
+      rhythm: /[ab]/,
+      switch: /[O=+]/,
     };
+    const uses = (rows: readonly string[]): Mechanic[] =>
+      (Object.keys(markers) as Mechanic[]).filter((mechanic) => markers[mechanic].test(rows.join('')));
     const introduced = new Set<Mechanic>();
     for (const level of LEVEL_SOURCES) {
       if (level.introduces) introduced.add(level.introduces);

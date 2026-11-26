@@ -5,6 +5,9 @@ import { MAX_TRACKED_ITEMS, type BlockState, type Cell, type Level, type Tile } 
  * ASCII level format, one string per row (row = z, column = x):
  *   '.' empty   '#' floor   'G' goal   'x' crumbling tile
  *   'S' start (floor, block standing)   'c' coin lying on a floor tile
+ *   'T' teleport (none or exactly two, linked to each other)
+ *   'a' / 'b' rhythm tiles, solid on even / odd turns
+ *   'O' button   '+' bridge that starts solid   '=' bridge that starts open (every press flips all bridges)
  * Shorter rows are padded with empty tiles.
  */
 export interface LevelSource {
@@ -30,6 +33,10 @@ export function parseLevel(source: LevelSource): ParseResult {
   const goals: Cell[] = [];
   const crumbles: Cell[] = [];
   const coins: Cell[] = [];
+  const teleports: Cell[] = [];
+  const buttons: Cell[] = [];
+  const bridges: Cell[] = [];
+  let rhythm = false;
   const tiles: Tile[][] = source.rows.map((row, z) => {
     const line: Tile[] = [];
     for (let x = 0; x < width; x++) {
@@ -47,6 +54,10 @@ export function parseLevel(source: LevelSource): ParseResult {
       }
       if (kind === 'goal') goals.push({ x, z });
       if (kind === 'crumble') crumbles.push({ x, z });
+      if (kind === 'teleport') teleports.push({ x, z });
+      if (kind === 'button') buttons.push({ x, z });
+      if (kind === 'bridgeOn' || kind === 'bridgeOff') bridges.push({ x, z });
+      if (kind === 'rhythmA' || kind === 'rhythmB') rhythm = true;
       line.push({ kind });
     }
     return line;
@@ -59,6 +70,12 @@ export function parseLevel(source: LevelSource): ParseResult {
   }
   if (coins.length > MAX_TRACKED_ITEMS) {
     errors.push(`${source.id}: at most ${MAX_TRACKED_ITEMS} coins, found ${coins.length}`);
+  }
+  if (teleports.length !== 0 && teleports.length !== 2) {
+    errors.push(`${source.id}: teleports come in one pair, found ${teleports.length}`);
+  }
+  if ((buttons.length === 0) !== (bridges.length === 0)) {
+    errors.push(`${source.id}: buttons and bridges need each other (${buttons.length} buttons, ${bridges.length} bridges)`);
   }
   if (!Number.isInteger(source.minMoves) || source.minMoves < 1) {
     errors.push(`${source.id}: minMoves must be a positive integer`);
@@ -80,6 +97,10 @@ export function parseLevel(source: LevelSource): ParseResult {
       goal,
       crumbles,
       coins,
+      teleports,
+      rhythm,
+      buttons,
+      bridges,
       minMoves: source.minMoves,
     },
   };

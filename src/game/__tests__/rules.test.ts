@@ -90,7 +90,7 @@ describe('step: crumbling tiles', () => {
 describe('step: coins and the locked goal', () => {
   //            x: 012345
   const board = level(['S##G##', '#c####']);
-  const block = (b: BlockState, coins = 0): GameState => ({ block: b, broken: 0, coins });
+  const block = (b: BlockState, coins = 0): GameState => ({ block: b, broken: 0, coins, tick: 0, switched: 0 });
 
   it('the goal is closed while coins remain and then acts as floor', () => {
     const state = block({ x: 1, z: 0, orientation: 'lyingX' });

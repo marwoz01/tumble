@@ -18,7 +18,7 @@ function eachBit(bits: number, visit: (index: number) => void): void {
  * Must be the first child of the Canvas so its frame callback runs before the pieces read `timeline`.
  */
 export function Director() {
-  const seen = useRef({ intro: -1, epoch: -1, win: false, coins: 0, broken: 0 });
+  const seen = useRef({ intro: -1, epoch: -1, win: false, coins: 0, broken: 0, switched: 0 });
 
   useFrame(({ clock }) => {
     const now = clock.getElapsedTime();
@@ -29,6 +29,7 @@ export function Director() {
     const sync = () => {
       last.coins = shown.coins;
       last.broken = shown.broken;
+      last.switched = shown.switched;
       last.win = store.winVisible;
     };
 
@@ -71,6 +72,20 @@ export function Director() {
         speed: [0.4, 1.4], lift: [0.5, 1.8], size: [0.05, 0.11], life: 0.7, gravity: 9, spread: 0.6,
       });
     });
+    if (shown.switched !== last.switched) {
+      for (const cell of level.buttons) {
+        burst({
+          x: cell.x, y: 0.1, z: cell.z, count: 10, colors: [COLORS.switch, COLORS.switchLight, '#ffffff'],
+          speed: [1, 2.2], lift: [0.6, 1.6], size: [0.04, 0.08], life: 0.45, gravity: 5,
+        });
+      }
+      for (const cell of level.bridges) {
+        burst({
+          x: cell.x, y: 0, z: cell.z, count: 3, colors: [COLORS.switchLight, '#ffffff'],
+          speed: [0.2, 0.6], lift: [0.8, 1.6], size: [0.03, 0.06], life: 0.4, gravity: 2, spread: 0.7,
+        });
+      }
+    }
     if (store.winVisible && !last.win) {
       timeline.winAt = now;
       const { x, z } = level.goal;

@@ -29,6 +29,7 @@ A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameSto
 
 - `src/game/` — pure TypeScript game logic (types, roll geometry, rules, session, BFS solver, ASCII parser). No React or three imports.
 - `src/levels/` — bundled levels as ASCII; `minMoves` must equal the solver's result (enforced by tests).
+- `npm run generate -- --moves 14-20 --teleport` — level generator (`src/game/generator.ts`, run by `scripts/generate-levels.ts` through Node type stripping); prints candidates to pick by hand.
 - `src/scene/` — React Three Fiber scene. Import R3F only through `src/scene/r3f.ts` (native) / `r3f.web.ts` (web preview).
 - `src/ui/` — screens and overlays. `src/store/` — Zustand stores; the logical state changes instantly, the scene only animates queued `RollEvent`s.
 - `src/polyfills.ts` must stay the first import in `index.ts` (three >= 0.186 calls `process.emitWarning`, which React Native lacks).

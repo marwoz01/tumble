@@ -10,13 +10,26 @@ export interface TileRule {
   readonly isGoal: boolean;
   /** Whether the tile falls away once the block has left it. */
   readonly crumbles: boolean;
+  /** Whether a standing block is sent to the linked tile. */
+  readonly teleports: boolean;
+  /** Whether resting on it flips the bridges. */
+  readonly presses: boolean;
 }
 
+const solid = () => true;
+const PLAIN = { supports: solid, isGoal: false, crumbles: false, teleports: false, presses: false } as const;
+
 export const TILE_RULES: Readonly<Record<TileKind, TileRule>> = {
-  empty: { char: '.', supports: () => false, isGoal: false, crumbles: false },
-  floor: { char: '#', supports: () => true, isGoal: false, crumbles: false },
-  goal: { char: 'G', supports: () => true, isGoal: true, crumbles: false },
-  crumble: { char: 'x', supports: () => true, isGoal: false, crumbles: true },
+  empty: { ...PLAIN, char: '.', supports: () => false },
+  floor: { ...PLAIN, char: '#' },
+  goal: { ...PLAIN, char: 'G', isGoal: true },
+  crumble: { ...PLAIN, char: 'x', crumbles: true },
+  teleport: { ...PLAIN, char: 'T', teleports: true },
+  rhythmA: { ...PLAIN, char: 'a' },
+  rhythmB: { ...PLAIN, char: 'b' },
+  button: { ...PLAIN, char: 'O', presses: true },
+  bridgeOn: { ...PLAIN, char: '+' },
+  bridgeOff: { ...PLAIN, char: '=' },
 };
 
 const EMPTY: Tile = { kind: 'empty' };
@@ -26,11 +39,28 @@ export function tileAt(level: Level, x: number, z: number): Tile {
   return level.tiles[z]?.[x] ?? EMPTY;
 }
 
-/** Tile at (x, z) right now: a crumbling tile that has fallen is empty. */
+/** Whether a tile that can come and go is there in this state. Static tiles are always present. */
+export function isPresent(level: Level, state: GameState, kind: TileKind, x: number, z: number): boolean {
+  switch (kind) {
+    case 'crumble':
+      return (state.broken & bitOf(level.crumbles, x, z)) === 0;
+    case 'rhythmA':
+      return state.tick === 0;
+    case 'rhythmB':
+      return state.tick === 1;
+    case 'bridgeOn':
+      return state.switched === 0;
+    case 'bridgeOff':
+      return state.switched === 1;
+    default:
+      return kind !== 'empty';
+  }
+}
+
+/** Tile at (x, z) right now: a tile that is currently gone (fallen, out of rhythm, flipped away) is empty. */
 export function currentTileKind(level: Level, state: GameState, x: number, z: number): TileKind {
   const kind = tileAt(level, x, z).kind;
-  if (kind === 'crumble' && (state.broken & bitOf(level.crumbles, x, z)) !== 0) return 'empty';
-  return kind;
+  return isPresent(level, state, kind, x, z) ? kind : 'empty';
 }
 
 export function tileKindForChar(char: string): TileKind | undefined {

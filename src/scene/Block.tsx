@@ -1,11 +1,11 @@
 import { useRef } from 'react';
 import type { Group, Mesh } from 'three';
 
-import { occupiedCells } from '../game/block';
+import { occupiedCells, roll, sameBlock } from '../game/block';
 import type { BlockState } from '../game/types';
 import { useGameStore, type RollEvent } from '../store/gameStore';
 import { createPose, easeRoll, restPose, rollMotion, rollPose, type RollMotion } from './blockPose';
-import { dropOffset, squash } from './motion';
+import { dropOffset, easeInQuad, easeOutBack, squash } from './motion';
 import { burst } from './Particles';
 import { useFrame } from './r3f';
 import { COLORS } from './theme';
@@ -18,13 +18,28 @@ const ROLL_DURATION_HURRIED = 0.13;
 const FALL_DURATION = 0.75;
 const SINK_DURATION = 0.6;
 const GRAVITY = 18;
+/** Teleport: the block is drawn into one pad, then springs up out of the other. */
+const TELEPORT_OUT = 0.2;
+const TELEPORT_IN = 0.28;
+const TELEPORT_SPARKS = [COLORS.teleport, COLORS.teleportGlow, '#ffffff'];
 const DUST = ['#efe5d4', '#e2d6c1', '#d6c8ae'];
 
 interface Playing {
   readonly event: RollEvent;
   readonly epoch: number;
   readonly motion: RollMotion;
+  /** Where the roll itself ends (before a teleport moves the block on). */
+  readonly landed: BlockState;
+  readonly teleported: boolean;
+  sparked: boolean;
   elapsed: number;
+}
+
+function teleportSparks(block: BlockState): void {
+  burst({
+    x: block.x, y: 0.3, z: block.z, count: 14, colors: TELEPORT_SPARKS,
+    speed: [0.3, 1], lift: [1.5, 3.2], size: [0.04, 0.08], life: 0.55, gravity: 2, spread: 0.5,
+  });
 }
 
 function landingDust(block: BlockState): void {
@@ -67,7 +82,16 @@ export function Block() {
     if (!playing.current) {
       const next = state.queue[0];
       if (next) {
-        playing.current = { event: next, epoch: state.epoch, motion: rollMotion(next.from.block, next.direction), elapsed: 0 };
+        const landed = roll(next.from.block, next.direction);
+        playing.current = {
+          event: next,
+          epoch: state.epoch,
+          motion: rollMotion(next.from.block, next.direction),
+          landed,
+          teleported: next.outcome !== 'fell' && !sameBlock(landed, next.to.block),
+          sparked: false,
+          elapsed: 0,
+        };
         restPose(next.from.block, start.current);
       }
     }
@@ -94,7 +118,11 @@ export function Block() {
     current.elapsed += Math.min(delta, 1 / 20);
     const rollDuration = state.queue.length > 1 ? ROLL_DURATION_HURRIED : ROLL_DURATION;
     const { outcome } = current.event;
-    const afterDuration = outcome === 'fell' ? FALL_DURATION : outcome === 'won' ? SINK_DURATION : 0;
+    const afterDuration =
+      outcome === 'fell' ? FALL_DURATION
+      : outcome === 'won' ? SINK_DURATION
+      : current.teleported ? TELEPORT_OUT + TELEPORT_IN
+      : 0;
 
     rollPose(start.current, current.motion, easeRoll(current.elapsed / rollDuration), pose.current);
     node.scale.setScalar(1);
@@ -105,19 +133,32 @@ export function Block() {
       rollPose(start.current, current.motion, 1 + after * 2.2, pose.current);
       pose.current.position.y -= 0.5 * GRAVITY * after * after;
     } else if (after > 0 && outcome === 'won') {
-      // swirl down into the hole
+      // drop straight down into the hole
       const t = Math.min(1, after / SINK_DURATION);
       pose.current.position.y -= 2.4 * t * t;
-      node.scale.set(1 - 0.25 * t, 1, 1 - 0.25 * t);
+      node.scale.set(1 - 0.12 * t, 1, 1 - 0.12 * t);
+    } else if (after > 0 && current.teleported) {
+      if (!current.sparked) {
+        current.sparked = true;
+        teleportSparks(current.landed);
+        teleportSparks(current.event.to.block);
+      }
+      if (after < TELEPORT_OUT) {
+        const k = easeInQuad(after / TELEPORT_OUT);
+        restPose(current.landed, pose.current);
+        node.scale.set(1 - 0.7 * k, Math.max(0.001, 1 - k), 1 - 0.7 * k);
+      } else {
+        const k = easeOutBack(Math.min(1, (after - TELEPORT_OUT) / TELEPORT_IN));
+        restPose(current.event.to.block, pose.current);
+        node.scale.set(0.3 + 0.7 * k, Math.max(0.001, k), 0.3 + 0.7 * k);
+      }
+      // keep the bottom on the pad while the height changes
+      pose.current.position.y = node.scale.y;
     }
 
     node.position.copy(pose.current.position);
     node.quaternion.copy(pose.current.quaternion);
     place();
-    if (after > 0 && outcome === 'won') {
-      const t = Math.min(1, after / SINK_DURATION);
-      node.rotateY(t * t * Math.PI * 3);
-    }
 
     if (current.elapsed >= rollDuration + afterDuration) {
       playing.current = null;

@@ -5,10 +5,13 @@ import { isGoalOpen } from '../game/rules';
 import type { Cell, Level } from '../game/types';
 import { selectShownState, useGameStore } from '../store/gameStore';
 import { Coins } from './Coins';
+import { Buttons } from './Buttons';
 import { Crumbles } from './Crumbles';
 import { Goal } from './Goal';
 import { RIPPLE_SECONDS, introDelay, introDuration, popScale, rippleDelay, rippleOffset } from './motion';
 import { useFrame } from './r3f';
+import { ShiftingTiles } from './ShiftingTiles';
+import { Teleports } from './Teleports';
 import { COLORS } from './theme';
 import { timeline } from './timeline';
 
@@ -19,7 +22,8 @@ function floorCells(level: Level): Cell[] {
   const cells: Cell[] = [];
   level.tiles.forEach((row, z) =>
     row.forEach((tile, x) => {
-      if (tile.kind === 'floor') cells.push({ x, z });
+      // Teleports and buttons sit on an ordinary stone tile.
+      if (tile.kind === 'floor' || tile.kind === 'teleport' || tile.kind === 'button') cells.push({ x, z });
     }),
   );
   return cells;
@@ -82,6 +86,9 @@ export function Board({ level }: { level: Level }) {
       <Goal level={level} open={isGoalOpen(level, shown)} />
       <Crumbles level={level} state={shown} />
       <Coins level={level} state={shown} />
+      <ShiftingTiles level={level} />
+      <Teleports level={level} />
+      <Buttons level={level} />
     </group>
   );
 }

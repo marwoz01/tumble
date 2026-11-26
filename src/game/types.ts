@@ -27,11 +27,26 @@ export interface BlockState {
  * Tile kinds. To add a new kind (ice, switch, teleport...), add it here and give it a rule
  * in `tiles.ts`; the compiler then points at every place that must handle it.
  */
-export type TileKind = 'empty' | 'floor' | 'goal' | 'crumble';
+export type TileKind =
+  | 'empty'
+  | 'floor'
+  | 'goal'
+  | 'crumble'
+  | 'teleport'
+  /** Rhythm tiles: solid on even turns (A) or odd turns (B), counting from the start. */
+  | 'rhythmA'
+  | 'rhythmB'
+  | 'button'
+  /** Bridges flip every time a button is pressed: one kind starts solid, the other starts open. */
+  | 'bridgeOn'
+  | 'bridgeOff';
 
 export interface Tile {
   readonly kind: TileKind;
 }
+
+/** Rhythm tiles alternate every move. */
+export const RHYTHM_PERIOD = 2;
 
 /** Most special items per level: board changes are stored as bits in a 32-bit number. */
 export const MAX_TRACKED_ITEMS = 30;
@@ -50,6 +65,12 @@ export interface Level {
   readonly crumbles: readonly Cell[];
   /** Coins; the index of a cell is its bit in `GameState.coins`. All must be collected to open the goal. */
   readonly coins: readonly Cell[];
+  /** Either empty or one linked pair: standing on one moves the block onto the other. */
+  readonly teleports: readonly Cell[];
+  /** Whether the level has rhythm tiles, so turns must be counted. */
+  readonly rhythm: boolean;
+  readonly buttons: readonly Cell[];
+  readonly bridges: readonly Cell[];
   /** Minimum number of moves, computed by the solver and stored with the level. */
   readonly minMoves: number;
 }
@@ -61,6 +82,10 @@ export interface GameState {
   readonly broken: number;
   /** Bit i set: coin `level.coins[i]` has been collected. */
   readonly coins: number;
+  /** Turn parity for rhythm tiles (always 0 in levels without them). */
+  readonly tick: number;
+  /** 1 after an odd number of button presses: every bridge is flipped. */
+  readonly switched: number;
 }
 
 export type StepOutcome = 'moved' | 'fell' | 'won';

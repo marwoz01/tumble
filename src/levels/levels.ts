@@ -1,7 +1,7 @@
 import type { LevelSource } from '../game/parser';
 
 /** Mechanics a level can introduce; the difficulty curve restarts at an introduction. */
-export type Mechanic = 'crumble' | 'coin';
+export type Mechanic = 'crumble' | 'coin' | 'teleport' | 'rhythm' | 'switch';
 
 export interface BundledLevel extends LevelSource {
   /** Set on the level that first teaches a mechanic (it should be easy). */
@@ -15,7 +15,9 @@ export interface LevelPack {
 }
 
 /**
- * Legend: '.' empty, '#' floor, 'S' start, 'G' goal, 'x' crumbling tile, 'c' coin.
+ * Legend: '.' empty, '#' floor, 'S' start, 'G' goal, 'x' crumbling tile, 'c' coin,
+ * 'T' teleport pair, 'a'/'b' rhythm tiles (solid on even/odd turns), 'O' button, '+'/'=' bridges (start solid/open).
+ * Levels after the introductions were made with the generator (`npm run generate`) and picked by hand.
  * minMoves is the solver's optimum; src/levels/__tests__/levels.test.ts keeps it honest.
  * Levels 1-3 teach the rules without text: roll, turn, keep aligned on a bridge.
  */
@@ -221,11 +223,485 @@ const CRUMBLES_AND_COINS: readonly BundledLevel[] = [
       '..###.###',
     ],
   },
+  {
+    id: 'l17',
+    minMoves: 20,
+    rows: [
+      '.#####',
+      '.##x####',
+      '.##S.G#x',
+      '.##...c##',
+      '###x..###',
+      '####',
+      '.###',
+    ],
+  },
+  {
+    id: 'l18',
+    minMoves: 22,
+    rows: [
+      '...###',
+      '##x#Gx',
+      'c.#x###',
+      '#######',
+      '#.###.x#',
+      '#.######',
+      'c.###S#',
+    ],
+  },
+  {
+    id: 'l19',
+    minMoves: 24,
+    rows: [
+      '..##..###',
+      '.x#x.####',
+      '##G#.####',
+      '.#####.x#',
+      '..xS##.c',
+      '..x###',
+    ],
+  },
+  {
+    id: 'l20',
+    minMoves: 27,
+    rows: [
+      '###..#x',
+      '########',
+      'x####.xx',
+      'c#.G####',
+      '##.##.#c',
+      '...S##x',
+      '...###x',
+    ],
+  },
+];
+
+/** Pack 3: a pair of teleports links parts of the board. */
+const TELEPORTS: readonly BundledLevel[] = [
+  {
+    id: 'l21',
+    introduces: 'teleport',
+    minMoves: 4,
+    rows: [
+      '###',
+      '#S##T',
+      '###',
+      '',
+      '....T##G#',
+      '.....###',
+    ],
+  },
+  {
+    id: 'l22',
+    minMoves: 10,
+    rows: [
+      '.....##',
+      '#GT..##.#',
+      '####.S###',
+      '.##..##T#',
+      '.###.###',
+      '..###',
+    ],
+  },
+  {
+    id: 'l23',
+    minMoves: 12,
+    rows: [
+      '.###..##',
+      '...######',
+      '#ST#.####',
+      '#.######T',
+      '#####.#',
+      '....G',
+    ],
+  },
+  {
+    id: 'l24',
+    minMoves: 14,
+    rows: [
+      '.....###',
+      '#S#..###',
+      '###.##T#',
+      '###..G##',
+      '.##..##',
+      '.#T..#',
+    ],
+  },
+  {
+    id: 'l25',
+    minMoves: 17,
+    rows: [
+      '###G...#',
+      'T###..##',
+      '###...#T',
+      '......###',
+      '..#...###',
+      '..#...###',
+      '.S######',
+    ],
+  },
+  {
+    id: 'l26',
+    minMoves: 19,
+    rows: [
+      '........#',
+      '######x##',
+      'x...##T##',
+      '#.####.#G',
+      '..###..##',
+      '...###TS',
+    ],
+  },
+  {
+    id: 'l27',
+    minMoves: 22,
+    rows: [
+      '.#...###',
+      '###G.###',
+      '.#xT.###',
+      '.#..####',
+      'c#T#####',
+      '...##',
+      '.#x#S',
+    ],
+  },
+  {
+    id: 'l28',
+    minMoves: 26,
+    rows: [
+      'G######',
+      '##T####',
+      'T#...##',
+      '...x###',
+      '...######',
+      '...cS..#x',
+    ],
+  },
+];
+
+/** Pack 4: rhythm tiles, solid every other move – arrive on the right beat. */
+const RHYTHM: readonly BundledLevel[] = [
+  {
+    id: 'l29',
+    introduces: 'rhythm',
+    minMoves: 6,
+    rows: [
+      '###b###',
+      'S##b##G',
+      '###b###',
+    ],
+  },
+  {
+    id: 'l30',
+    minMoves: 10,
+    rows: [
+      '.....##',
+      '..#.####',
+      '..b.a###',
+      '.#####.G',
+      '..###b',
+      '####S#',
+      '..#####',
+    ],
+  },
+  {
+    id: 'l31',
+    minMoves: 12,
+    rows: [
+      '.....S',
+      '....###',
+      '#..#####',
+      '#....###',
+      '###a##b',
+      'G#####',
+      '.a####b',
+    ],
+  },
+  {
+    id: 'l32',
+    minMoves: 14,
+    rows: [
+      '...#.#',
+      '...##S#',
+      'ab.####a',
+      '#######a',
+      '#G#',
+      'b##',
+    ],
+  },
+  {
+    id: 'l33',
+    minMoves: 17,
+    rows: [
+      '...####a',
+      '..b#####',
+      '...#a##b',
+      '...##.##',
+      '.b#######',
+      '#####G##',
+      '.Sb...#',
+    ],
+  },
+  {
+    id: 'l34',
+    minMoves: 19,
+    rows: [
+      '...##.#',
+      '#bb##.#',
+      '#######',
+      '#a.####',
+      '#G.#a#',
+      '###S#aa',
+      '###.#a',
+    ],
+  },
+  {
+    id: 'l35',
+    minMoves: 22,
+    rows: [
+      '..##G#a',
+      '..a#b#a',
+      '.....###',
+      '###..b#S',
+      '####aa##',
+      '#######b',
+      '...#',
+    ],
+  },
+  {
+    id: 'l36',
+    minMoves: 26,
+    rows: [
+      '..G',
+      'b##.baa',
+      'a#b.##a#',
+      '.##.####',
+      'S#######',
+      '.##a..#b',
+      '.###',
+    ],
+  },
+];
+
+/** Pack 5: a button flips every bridge – open ones close, closed ones open. */
+const SWITCHES: readonly BundledLevel[] = [
+  {
+    id: 'l37',
+    introduces: 'switch',
+    minMoves: 6,
+    rows: [
+      '##O.###',
+      'S##=##G',
+      '###.###',
+    ],
+  },
+  {
+    id: 'l38',
+    minMoves: 10,
+    rows: [
+      '....###',
+      '###.#G#',
+      'S##O###',
+      '###..+#',
+      '.#+',
+    ],
+  },
+  {
+    id: 'l39',
+    minMoves: 12,
+    rows: [
+      '##S##',
+      '##.##',
+      '...##=##',
+      '...###G#',
+      '.###O##+',
+      '...#',
+    ],
+  },
+  {
+    id: 'l40',
+    minMoves: 14,
+    rows: [
+      '..S##',
+      '...##',
+      '...O####',
+      '..###+##',
+      '###.###',
+      '.######',
+      '###G==#',
+    ],
+  },
+  {
+    id: 'l41',
+    minMoves: 17,
+    rows: [
+      '...#.#',
+      '.##=.#',
+      '######',
+      '###O#..G',
+      '###...+#',
+      '.##S####',
+      '.....#=#',
+    ],
+  },
+  {
+    id: 'l42',
+    minMoves: 19,
+    rows: [
+      '.#S=###',
+      '=######',
+      '###=#O#',
+      'G###',
+      '=###',
+    ],
+  },
+  {
+    id: 'l43',
+    minMoves: 22,
+    rows: [
+      '..+#O##',
+      '..#####',
+      '..###.#',
+      '+#+.#.S#',
+      '.##+..##',
+      '.##G',
+      '..##',
+    ],
+  },
+  {
+    id: 'l44',
+    minMoves: 26,
+    rows: [
+      '..+##...#',
+      '.###=#G##',
+      '+###S#..O',
+      '###.=#..#',
+      '=##.##..#',
+      '....#####',
+    ],
+  },
+];
+
+/** Pack 6: everything together. */
+const MIXED: readonly BundledLevel[] = [
+  {
+    id: 'l45',
+    minMoves: 22,
+    rows: [
+      '+##..+##',
+      '#O###GT',
+      '#####',
+      '',
+      '......##',
+      '.T######',
+      '....##S#',
+    ],
+  },
+  {
+    id: 'l46',
+    minMoves: 24,
+    rows: [
+      'b######',
+      '###x####',
+      '####..##',
+      '.###..#',
+      '.a#S.##',
+      '##...##bG',
+      'a#...x##',
+    ],
+  },
+  {
+    id: 'l47',
+    minMoves: 26,
+    rows: [
+      '........GT',
+      '.#####..##',
+      '#######b#a',
+      '###..##..b',
+      'S..##T#',
+      '.#######',
+      '.....###',
+    ],
+  },
+  {
+    id: 'l48',
+    minMoves: 28,
+    rows: [
+      '.O###',
+      '###.##.c',
+      '=#Gc#####',
+      '.##.##=#',
+      '.#######',
+      '####..=',
+      '.##',
+      '.##S',
+    ],
+  },
+  {
+    id: 'l49',
+    minMoves: 30,
+    rows: [
+      '......c#',
+      '.##...##',
+      '.##..###',
+      '.##T.###',
+      '#.###x###',
+      'G###...##',
+      '##x....##',
+      '##S....Tx#',
+    ],
+  },
+  {
+    id: 'l50',
+    minMoves: 33,
+    rows: [
+      '.#....S###',
+      '.#.+###',
+      'aO####b',
+      '##.#a##b',
+      '...##.####',
+      '..####.###',
+      '..##....##',
+      '..=##G',
+    ],
+  },
+  {
+    id: 'l51',
+    minMoves: 36,
+    rows: [
+      '......#',
+      '##....O',
+      '#=#..###',
+      '####x##G.#',
+      '##.##.#..#',
+      '.#..T.#.##',
+      '.###x.##S#',
+      '.###==T###',
+    ],
+  },
+  {
+    id: 'l52',
+    minMoves: 40,
+    rows: [
+      '...####',
+      '...###a',
+      '#.G#.#S#',
+      '#.##..#c',
+      '#cb#..##a',
+      '.b###aT',
+      '..#####',
+      '.....#T#',
+    ],
+  },
 ];
 
 export const LEVEL_PACKS: readonly LevelPack[] = [
   { id: 'basics', name: 'Pierwsze kroki', levels: BASICS },
   { id: 'crumbles-coins', name: 'Kruche pola i monety', levels: CRUMBLES_AND_COINS },
+  { id: 'teleports', name: 'Teleporty', levels: TELEPORTS },
+  { id: 'rhythm', name: 'Rytm', levels: RHYTHM },
+  { id: 'switches', name: 'Przyciski i mosty', levels: SWITCHES },
+  { id: 'mixed', name: 'Wszystko naraz', levels: MIXED },
 ];
 
 export const LEVEL_SOURCES: readonly BundledLevel[] = LEVEL_PACKS.flatMap((pack) => pack.levels);

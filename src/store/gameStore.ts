@@ -23,6 +23,14 @@ export function selectShownState(state: { readonly queue: readonly RollEvent[]; 
   return state.queue[0]?.from ?? state.session.state;
 }
 
+/**
+ * The state the board is heading to: the end of the roll being animated, or the logical state.
+ * Tiles that come and go (rhythm tiles, bridges) move towards it while the block is still rolling.
+ */
+export function selectTargetState(state: { readonly queue: readonly RollEvent[]; readonly session: Session }): GameState {
+  return state.queue[0]?.to ?? state.session.state;
+}
+
 /** The roll being animated plus at most one waiting roll. Extra swipes are ignored. */
 export const MAX_PENDING_ROLLS = 2;
 
