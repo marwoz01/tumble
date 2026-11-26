@@ -17,6 +17,8 @@ interface ProgressState {
   readonly completed: Readonly<Record<string, LevelProgress>>;
   readonly hints: number;
   readonly skin: string;
+  /** Secret skins unlocked with a code. */
+  readonly secrets: readonly string[];
   /**
    * Records a completed level. The first perfect run (minimum moves) of a level earns a hint.
    * Returns whether a hint was earned.
@@ -25,6 +27,7 @@ interface ProgressState {
   /** Takes one hint; false when none are left. */
   readonly spendHint: () => boolean;
   readonly setSkin: (skin: string) => void;
+  readonly unlockSecret: (skinId: string) => void;
   readonly reset: () => void;
 }
 
@@ -37,6 +40,7 @@ export const useProgressStore = create<ProgressState>()(
       completed: {},
       hints: STARTING_HINTS,
       skin: DEFAULT_SKIN,
+      secrets: [],
       recordWin: (levelId, moves, minMoves) => {
         const previous = get().completed[levelId];
         const bestMoves = previous ? Math.min(previous.bestMoves, moves) : moves;
@@ -53,15 +57,17 @@ export const useProgressStore = create<ProgressState>()(
         return true;
       },
       setSkin: (skin) => set({ skin }),
-      reset: () => set({ completed: {}, hints: STARTING_HINTS, skin: DEFAULT_SKIN }),
+      unlockSecret: (skinId) =>
+        set((state) => (state.secrets.includes(skinId) ? state : { secrets: [...state.secrets, skinId] })),
+      reset: () => set({ completed: {}, hints: STARTING_HINTS, skin: DEFAULT_SKIN, secrets: [] }),
     }),
     {
       name: 'tumble-progress',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({ completed: state.completed, hints: state.hints, skin: state.skin }),
-      // v1 stored only `completed`.
-      migrate: (persisted) => ({ hints: STARTING_HINTS, skin: DEFAULT_SKIN, ...(persisted as object) }),
+      partialize: (state) => ({ completed: state.completed, hints: state.hints, skin: state.skin, secrets: state.secrets }),
+      // v1 stored only `completed`; v2 added hints and skin; v3 added secrets.
+      migrate: (persisted) => ({ hints: STARTING_HINTS, skin: DEFAULT_SKIN, secrets: [], ...(persisted as object) }),
     },
   ),
 );

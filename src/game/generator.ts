@@ -1,6 +1,7 @@
 import { occupiedCells, roll, sameBlock } from './block';
 import { parseLevel } from './parser';
 import { initialState, step } from './rules';
+import { createRandom } from './random';
 import { analyze, stateKey } from './solver';
 import { tileAt } from './tiles';
 import { DIRECTIONS, type Direction, type GameState, type Level, type TileKind } from './types';
@@ -62,17 +63,7 @@ interface Evaluation {
 const SPECIAL = new Set(['S', 'G', 'c', 'x', 'T', 'a', 'b', 'O', '+', '=']);
 const UNSOLVABLE = -1e9;
 
-/** Small, fast, seedable PRNG (mulberry32). */
-export function createRandom(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export { createRandom } from './random';
 
 class Generator {
   private readonly random: () => number;

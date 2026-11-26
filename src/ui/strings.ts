@@ -20,4 +20,8 @@ export const STRINGS = {
   stars: (n: number) => `★ ${n}`,
   skinCost: (n: number) => `★ ${n}`,
   back: 'Wróć',
+  codePlaceholder: 'Szyfr',
+  codeConfirm: 'OK',
+  codeWrong: 'Nieprawidłowy szyfr',
+  codeUnlocked: (name: string) => `Odblokowano: ${name}!`,
 } as const;

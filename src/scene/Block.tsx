@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Group, Mesh } from 'three';
 
 import { occupiedCells } from '../game/block';
@@ -8,6 +8,7 @@ import { useProgressStore } from '../store/progressStore';
 import { createPose, easeRoll, restPose, rollMotion, rollPose, type RollMotion } from './blockPose';
 import { dropOffset, easeInQuad, easeOutBack, squash } from './motion';
 import { burst } from './Particles';
+import { leopardTexture } from './patterns';
 import { skinById } from './skins';
 import { useFrame } from './r3f';
 import { COLORS } from './theme';
@@ -69,6 +70,18 @@ function landingDust(block: BlockState): void {
  */
 export function Block() {
   const skin = skinById(useProgressStore((s) => s.skin));
+  // Patterned skins: the tall sides get the pattern twice as often as the square ends, so spots keep their shape.
+  const pattern = useMemo(
+    () => (skin.pattern === 'leopard' ? { side: leopardTexture(0.45, 0.9), end: leopardTexture(0.45, 0.45) } : null),
+    [skin.pattern],
+  );
+  useEffect(
+    () => () => {
+      pattern?.side.dispose();
+      pattern?.end.dispose();
+    },
+    [pattern],
+  );
   const squashGroup = useRef<Group>(null);
   const mesh = useRef<Mesh>(null);
   const playing = useRef<Playing | null>(null);
@@ -199,9 +212,22 @@ export function Block() {
 
   return (
     <group ref={squashGroup}>
-      <mesh ref={mesh} castShadow receiveShadow>
+      <mesh key={skin.id} ref={mesh} castShadow receiveShadow>
         <boxGeometry args={[1, 2, 1]} />
-        <meshStandardMaterial color={skin.color} roughness={skin.roughness} metalness={skin.metalness} />
+        {pattern ? (
+          // Box faces: +x, -x, +y (top), -y (bottom), +z, -z.
+          [pattern.side, pattern.side, pattern.end, pattern.end, pattern.side, pattern.side].map((map, i) => (
+            <meshStandardMaterial
+              key={i}
+              attach={`material-${i}`}
+              map={map}
+              roughness={skin.roughness}
+              metalness={skin.metalness}
+            />
+          ))
+        ) : (
+          <meshStandardMaterial color={skin.color} roughness={skin.roughness} metalness={skin.metalness} />
+        )}
       </mesh>
     </group>
   );

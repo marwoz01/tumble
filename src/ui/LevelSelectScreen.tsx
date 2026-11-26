@@ -6,6 +6,7 @@ import { LEVELS, PACK_SECTIONS } from '../levels';
 import { useGameStore } from '../store/gameStore';
 import { countStars, isUnlocked, useProgressStore } from '../store/progressStore';
 import { Button } from './Button';
+import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 
@@ -68,7 +69,7 @@ export function LevelSelectScreen() {
             {pack.levelIndices.map((index) => {
               const level = LEVELS[index];
               if (!level) return null;
-              const unlocked = isUnlocked(LEVELS, completed, index);
+              const unlocked = UNLOCK_ALL_LEVELS || isUnlocked(LEVELS, completed, index);
               const progress = completed[level.id];
               const perfect = progress !== undefined && progress.bestMoves <= level.minMoves;
               return (
