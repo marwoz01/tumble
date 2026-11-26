@@ -18,7 +18,7 @@ Kolejność od najprostszych dla gracza i silnika:
 | 2b | **Monety otwierające otwór** | Na planszy leżą monety. Otwór jest zamknięty, dopóki nie zbierzesz wszystkich – zamknięty działa jak zwykła podłoga. | ✅ zrobione |
 | 2c | **Teleporty** | Para pól: stanięcie pionowo na jednym przenosi klocek na drugie. | ✅ zrobione |
 | 2d | **Pola w rytmie** | Dwa kolory pól na zmianę: jedne są po ruchu parzystym, drugie po nieparzystym. Rytm w ruchach (D1). | ✅ zrobione |
-| 2e | **Platformy przenoszące** | Platforma jeździ po torze o jedno pole na każdy ruch gracza i wiezie klocek, który na niej stoi. | do zrobienia |
+| 2e | **Platformy przenoszące** | Prom na torze: klocek stojący pionowo na platformie jedzie na drugi koniec toru; platforma tam czeka. (Wersja „o jedno pole na ruch” odpadła – klocek musi się przewrócić w każdym ruchu, więc nie dałoby się jechać dalej niż o pole.) | ✅ zrobione |
 | 2f | **Przyciski i mosty** | Każde wciśnięcie przycisku przełącza wszystkie mosty: otwarte się zamykają, zamknięte otwierają. | ✅ zrobione |
 
 Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadzające.
@@ -29,10 +29,12 @@ Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadz
 - ✅ Generator poziomów (`npm run generate`): wyżarzanie na planszach ASCII, solver ocenia każdą wersję.
   Szuka planszy z najdłuższym minimum w zadanym zakresie, która używa wymaganych mechanik i jest zwarta.
   Narzędzie dla nas – wyniki przeglądamy i wybieramy ręcznie.
-- Podpowiedź: solver zna najkrótszą drogę z bieżącej pozycji, więc pokazuje strzałką następny dobry ruch.
-  Ograniczona liczba podpowiedzi, kolejne np. za reklamę z nagrodą.
+- ✅ Podpowiedź: strzałka przy klocku pokazuje następny ruch najkrótszego rozwiązania. Na start 3, +1 za pierwsze
+  przejście poziomu w minimum ruchów; gdy z pozycji nie da się wygrać, gra mówi to za darmo. Później: podpowiedź za reklamę.
 
-## Etap 4 – skórki klocków
+## Etap 4 – skórki klocków ✅ (pierwsza wersja)
+
+- ✅ 8 skórek (kolor i materiał), ekran „Skórki” z listy poziomów, odblokowanie za gwiazdki (D3).
 
 - Skórki klocka (kolor, materiał, wzór); zmiana w ustawieniach.
 - Waluta do odblokowania: gwiazdki za przejście w minimum ruchów albo monety z poziomów.
@@ -59,4 +61,4 @@ Wymagania techniczne (dlatego to ostatni etap):
 - ~~D1 – pola otwierane w czasie czy w ruchach?~~ Ustalone: w ruchach.
 - **D2 – życia a spadki.** Spadek jest w tej grze głównym sposobem uczenia się planszy, więc odbieranie życia
   za każdy spadek może frustrować. Do ustalenia przed etapem 5.
-- **D3 – co jest walutą skórek** (gwiazdki za minimum ruchów vs monety). Do ustalenia przed etapem 4.
+- ~~D3 – waluta skórek~~ Na razie: gwiazdki za przejście w minimum ruchów (do zmiany, jeśli wolisz inaczej).

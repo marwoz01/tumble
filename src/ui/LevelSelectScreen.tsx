@@ -4,7 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LEVELS, PACK_SECTIONS } from '../levels';
 import { useGameStore } from '../store/gameStore';
-import { isUnlocked, useProgressStore } from '../store/progressStore';
+import { countStars, isUnlocked, useProgressStore } from '../store/progressStore';
+import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 
@@ -41,6 +42,8 @@ export function LevelSelectScreen() {
   const insets = useSafeAreaInsets();
   const completed = useProgressStore((s) => s.completed);
   const openLevel = useGameStore((s) => s.openLevel);
+  const showSkins = useGameStore((s) => s.showSkins);
+  const stars = countStars(LEVELS, completed);
 
   return (
     <ScrollView
@@ -49,6 +52,12 @@ export function LevelSelectScreen() {
     >
       <Appear delay={0}>
         <Text style={styles.title}>{STRINGS.appTitle}</Text>
+      </Appear>
+      <Appear delay={60}>
+        <View style={styles.bar}>
+          <Text style={styles.stars}>{STRINGS.stars(stars)}</Text>
+          <Button label={STRINGS.skins} onPress={showSkins} />
+        </View>
       </Appear>
       {PACK_SECTIONS.map((pack, packIndex) => (
         <View key={pack.id} style={styles.pack}>
@@ -95,6 +104,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: UI.background },
   content: { paddingHorizontal: 20, alignItems: 'center' },
   title: { fontSize: 48, fontWeight: '800', color: UI.accent, letterSpacing: 1, marginBottom: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
+  stars: { fontSize: 20, fontWeight: '800', color: UI.coin },
   pack: { width: '100%', maxWidth: 420, marginTop: 20 },
   packName: { fontSize: 17, fontWeight: '700', color: UI.ink, marginBottom: 12, marginLeft: 4 },
   grid: {

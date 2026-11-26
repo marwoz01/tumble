@@ -13,4 +13,11 @@ export const STRINGS = {
   next: 'Dalej',
   again: 'Jeszcze raz',
   allDone: 'To był ostatni poziom',
+  hint: (left: number) => `Podpowiedź · ${left}`,
+  stuck: 'Stąd nie da się już dojść do celu',
+  hintEarned: '+1 podpowiedź',
+  skins: 'Skórki',
+  stars: (n: number) => `★ ${n}`,
+  skinCost: (n: number) => `★ ${n}`,
+  back: 'Wróć',
 } as const;

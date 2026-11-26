@@ -58,6 +58,7 @@ describe('bundled levels', () => {
       teleport: /T/,
       rhythm: /[ab]/,
       switch: /[O=+]/,
+      platform: /[P-]/,
     };
     const uses = (rows: readonly string[]): Mechanic[] =>
       (Object.keys(markers) as Mechanic[]).filter((mechanic) => markers[mechanic].test(rows.join('')));

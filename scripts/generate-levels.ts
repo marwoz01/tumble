@@ -6,7 +6,7 @@
  *   npm run generate -- --moves 12-18 --rhythm 4 --bridges 3
  *
  * Options: --count N, --seed N, --size WxD, --moves MIN-MAX, --iterations N,
- *          --crumbles N, --coins N, --teleport, --rhythm N, --bridges N
+ *          --crumbles N, --coins N, --teleport, --rhythm N, --bridges N, --platforms N
  */
 import { generateLevel, type GeneratorFeatures } from '../src/game/generator';
 
@@ -35,6 +35,7 @@ const features: GeneratorFeatures = {
   teleport: args.has('teleport'),
   rhythm: number('rhythm', 0),
   bridges: number('bridges', 0),
+  platforms: number('platforms', 0),
 };
 const count = number('count', 3);
 const firstSeed = number('seed', 1);

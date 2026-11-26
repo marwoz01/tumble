@@ -117,3 +117,51 @@ describe('parser: new tiles', () => {
     expect(parseLevel({ id: 't', rows: ['SO#G'], minMoves: 1 }).ok).toBe(false);
   });
 });
+
+describe('platforms (ferries)', () => {
+  //                    x: 0123456789
+  const board = level(['S##P---##G']);
+
+  it('a block standing on the platform rides to the far end of the track', () => {
+    const result = play(board, ['east', 'east']);
+    expect(result.outcomes).toEqual(['moved', 'moved']);
+    expect(result.state.block).toEqual({ x: 6, z: 0, orientation: 'standing' });
+    expect(result.state.ferried).toBe(1);
+    const ride = step(board, play(board, ['east']).state, 'east');
+    expect(ride.carried).toBe(true);
+    expect(ride.rolled).toEqual({ x: 3, z: 0, orientation: 'standing' });
+  });
+
+  it('the solver crosses with the platform', () => {
+    expect(solve(board)).toEqual(['east', 'east', 'east', 'east']);
+  });
+
+  it('the platform waits at the far end and carries the block back', () => {
+    const { state } = play(board, ['east', 'east', 'east', 'west']);
+    expect(state.block).toEqual({ x: 3, z: 0, orientation: 'standing' });
+    expect(state.ferried).toBe(0);
+  });
+
+  it('the empty track does not hold the block', () => {
+    expect(play(board, ['east', 'east', 'west']).outcomes.at(-1)).toBe('fell');
+  });
+
+  it('a lying block is held by the platform but not carried', () => {
+    const result = step(board, at({ x: 1, z: 0, orientation: 'standing' }), 'east');
+    expect(result.outcome).toBe('moved');
+    expect(result.carried).toBe(false);
+    expect(result.state.ferried).toBe(0);
+  });
+
+  it('parses tracks in both directions, starting at the platform', () => {
+    const result = parseLevel({ id: 'p', rows: ['S#-', '..-', '..P', '#G#'], minMoves: 1 });
+    if (!result.ok) throw new Error(result.errors.join());
+    expect(result.level.platforms).toEqual([{ track: [{ x: 2, z: 2 }, { x: 2, z: 1 }, { x: 2, z: 0 }] }]);
+  });
+
+  it('rejects a platform in the middle of its track, a track without a platform, and shared tracks', () => {
+    expect(parseLevel({ id: 'p', rows: ['S#-P-#G'], minMoves: 1 }).ok).toBe(false);
+    expect(parseLevel({ id: 'p', rows: ['S#--#G'], minMoves: 1 }).ok).toBe(false);
+    expect(parseLevel({ id: 'p', rows: ['S#P--P#G'], minMoves: 1 }).ok).toBe(false);
+  });
+});

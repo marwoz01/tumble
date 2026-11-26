@@ -1,9 +1,10 @@
 import { occupiedCells, roll } from './block';
 import { TILE_RULES, allBits, bitsOf, currentTileKind, tileAt } from './tiles';
+import { platformCell, platformIndexAt } from './platforms';
 import { RHYTHM_PERIOD, type BlockState, type Direction, type GameState, type Level, type StepResult } from './types';
 
 export function initialState(level: Level): GameState {
-  return { block: level.start, broken: 0, coins: 0, tick: 0, switched: 0 };
+  return { block: level.start, broken: 0, coins: 0, tick: 0, switched: 0, ferried: 0 };
 }
 
 /** Whether every part of the block rests on a tile that holds it right now. */
@@ -12,6 +13,18 @@ export function isSupported(level: Level, state: GameState): boolean {
   return occupiedCells(state.block).every((cell) =>
     TILE_RULES[currentTileKind(level, state, cell.x, cell.z)].supports(standing),
   );
+}
+
+/** A block standing on a waiting platform rides it to the other end of the track. */
+function ride(level: Level, state: GameState): GameState {
+  const { block } = state;
+  if (block.orientation !== 'standing') return state;
+  const index = platformIndexAt(level, state, block.x, block.z);
+  const platform = level.platforms[index];
+  if (!platform) return state;
+  const ferried = state.ferried ^ (1 << index);
+  const cell = platformCell(platform, (ferried & (1 << index)) !== 0);
+  return { ...state, ferried, block: { x: cell.x, z: cell.z, orientation: 'standing' } };
 }
 
 /** The goal opens once every coin has been collected. */
@@ -42,11 +55,12 @@ export function teleportTarget(level: Level, block: BlockState): BlockState | nu
 /**
  * One move:
  * 1. tip the block over (it always ends on cells it did not occupy before),
- * 2. the board changes: crumbling tiles it just left fall away, rhythm tiles take their next turn,
+ * 2. crumbling tiles it just left fall away and rhythm tiles take their next turn,
  * 3. if any part hangs over nothing, the block falls,
  * 4. a button under it flips every bridge (the block falls if its bridge flipped away),
  * 5. standing on a teleport sends it to the linked one,
- * 6. it picks up coins under it and wins if it stands in an open goal.
+ * 6. standing on a platform rides it to the other end of its track,
+ * 7. it picks up coins under it and wins if it stands in an open goal.
  */
 export function step(level: Level, state: GameState, direction: Direction): StepResult {
   const rolled = roll(state.block, direction);
@@ -56,12 +70,20 @@ export function step(level: Level, state: GameState, direction: Direction): Step
     broken: state.broken | bitsOf(level.crumbles, occupiedCells(state.block)),
     tick: level.rhythm ? (state.tick + 1) % RHYTHM_PERIOD : 0,
   };
-  if (!isSupported(level, landed)) return { state: landed, outcome: 'fell' };
+  const base = { rolled, teleported: false, carried: false };
+  if (!isSupported(level, landed)) return { ...base, state: landed, outcome: 'fell' };
 
   const pressed: GameState = pressesButton(level, rolled) ? { ...landed, switched: landed.switched ^ 1 } : landed;
-  if (!isSupported(level, pressed)) return { state: pressed, outcome: 'fell' };
+  if (!isSupported(level, pressed)) return { ...base, state: pressed, outcome: 'fell' };
 
-  const block = teleportTarget(level, rolled) ?? rolled;
-  const next: GameState = { ...pressed, block, coins: state.coins | bitsOf(level.coins, occupiedCells(block)) };
-  return { state: next, outcome: isWinning(level, next) ? 'won' : 'moved' };
+  const target = teleportTarget(level, rolled);
+  const ridden = ride(level, target ? { ...pressed, block: target } : pressed);
+  const next: GameState = { ...ridden, coins: state.coins | bitsOf(level.coins, occupiedCells(ridden.block)) };
+  return {
+    state: next,
+    outcome: isWinning(level, next) ? 'won' : 'moved',
+    rolled,
+    teleported: target !== null,
+    carried: ridden.ferried !== pressed.ferried,
+  };
 }

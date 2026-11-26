@@ -33,6 +33,7 @@ describe('generateLevel', () => {
     ['teleport', { teleport: true }],
     ['rhythm', { rhythm: 3 }],
     ['bridges', { bridges: 2 }],
+    ['platforms', { platforms: 1 }],
   ] as const)('the solution uses the requested %s', (_name, features) => {
     check({ ...BASE, features });
   });

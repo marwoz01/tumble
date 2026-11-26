@@ -18,6 +18,7 @@ export function WinOverlay() {
   const openLevel = useGameStore((s) => s.openLevel);
   const restart = useGameStore((s) => s.restart);
   const showLevels = useGameStore((s) => s.showLevels);
+  const hintEarned = useGameStore((s) => s.hintEarned);
 
   const backdrop = useRef(new Animated.Value(0)).current;
   const card = useRef(new Animated.Value(0)).current;
@@ -89,6 +90,7 @@ export function WinOverlay() {
             ) : (
               <Text style={styles.moves}>{STRINGS.winMoves(moves, minMoves)}</Text>
             )}
+            {hintEarned && <Text style={styles.earned}>{STRINGS.hintEarned}</Text>}
           </Animated.View>
           <Animated.View
             style={[
@@ -139,5 +141,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 30, fontWeight: '800', color: UI.ink },
   perfect: { fontSize: 22, fontWeight: '800', color: UI.coin },
   moves: { fontSize: 16, color: UI.muted },
+  earned: { fontSize: 14, fontWeight: '700', color: UI.success, textAlign: 'center', marginTop: 6 },
   actions: { flexDirection: 'row', gap: 12, marginTop: 8 },
 });

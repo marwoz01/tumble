@@ -11,7 +11,7 @@ describe('step: basic rolling', () => {
   ]);
 
   it('moves onto floor', () => {
-    expect(step(board, initialState(board), 'east')).toEqual({
+    expect(step(board, initialState(board), 'east')).toMatchObject({
       state: at({ x: 2, z: 1, orientation: 'lyingX' }),
       outcome: 'moved',
     });
@@ -31,7 +31,7 @@ describe('step: basic rolling', () => {
   });
 
   it('wins only when standing upright on the goal', () => {
-    expect(step(board, at({ x: 2, z: 1, orientation: 'lyingX' }), 'east')).toEqual({
+    expect(step(board, at({ x: 2, z: 1, orientation: 'lyingX' }), 'east')).toMatchObject({
       state: at({ x: 4, z: 1, orientation: 'standing' }),
       outcome: 'won',
     });
@@ -39,7 +39,7 @@ describe('step: basic rolling', () => {
 
   it('lying across the goal is safe but does not win', () => {
     const wide = level(['S##G#']);
-    expect(step(wide, at({ x: 1, z: 0, orientation: 'standing' }), 'east')).toEqual({
+    expect(step(wide, at({ x: 1, z: 0, orientation: 'standing' }), 'east')).toMatchObject({
       state: at({ x: 2, z: 0, orientation: 'lyingX' }),
       outcome: 'moved',
     });
@@ -90,7 +90,7 @@ describe('step: crumbling tiles', () => {
 describe('step: coins and the locked goal', () => {
   //            x: 012345
   const board = level(['S##G##', '#c####']);
-  const block = (b: BlockState, coins = 0): GameState => ({ block: b, broken: 0, coins, tick: 0, switched: 0 });
+  const block = (b: BlockState, coins = 0): GameState => ({ block: b, broken: 0, coins, tick: 0, switched: 0, ferried: 0 });
 
   it('the goal is closed while coins remain and then acts as floor', () => {
     const state = block({ x: 1, z: 0, orientation: 'lyingX' });

@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
 import { applyMove, createSession, restart, type Session } from '../game/session';
-import type { Direction, GameState, StepOutcome } from '../game/types';
+import { nextMove } from '../game/solver';
+import type { BlockState, Direction, GameState, StepOutcome } from '../game/types';
 import { LEVELS } from '../levels';
 import { feedback } from './feedback';
 import { useProgressStore } from './progressStore';
@@ -13,6 +14,10 @@ export interface RollEvent {
   readonly to: GameState;
   readonly direction: Direction;
   readonly outcome: StepOutcome;
+  /** Where the roll itself ended, before a teleport or platform moved the block on. */
+  readonly rolled: BlockState;
+  readonly teleported: boolean;
+  readonly carried: boolean;
 }
 
 /**
@@ -34,7 +39,10 @@ export function selectTargetState(state: { readonly queue: readonly RollEvent[];
 /** The roll being animated plus at most one waiting roll. Extra swipes are ignored. */
 export const MAX_PENDING_ROLLS = 2;
 
-export type Screen = 'levels' | 'game';
+export type Screen = 'levels' | 'game' | 'skins';
+
+/** A hint on screen: the next good move, or the news that this attempt can no longer win. */
+export type Hint = { readonly kind: 'move'; readonly direction: Direction } | { readonly kind: 'stuck' };
 
 interface GameStoreState {
   readonly screen: Screen;
@@ -48,9 +56,16 @@ interface GameStoreState {
   readonly introSerial: number;
   readonly winVisible: boolean;
   readonly nextEventId: number;
+  /** Cleared by the next move or restart. */
+  readonly hint: Hint | null;
+  /** The last win earned a hint (first perfect run of the level). */
+  readonly hintEarned: boolean;
 
   readonly openLevel: (index: number) => void;
   readonly showLevels: () => void;
+  readonly showSkins: () => void;
+  /** Shows the next good move (costs a hint), or that the level must be restarted (free). */
+  readonly requestHint: () => void;
   readonly move: (direction: Direction) => void;
   readonly restart: () => void;
   /** Called by the scene when it finished animating a roll. */
@@ -72,6 +87,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
   introSerial: 0,
   winVisible: false,
   nextEventId: 1,
+  hint: null,
+  hintEarned: false,
 
   openLevel: (index) =>
     set((state) => ({
@@ -82,24 +99,43 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       epoch: state.epoch + 1,
       introSerial: state.introSerial + 1,
       winVisible: false,
+      hint: null,
+  hintEarned: false,
     })),
 
-  showLevels: () => set({ screen: 'levels', queue: [], winVisible: false }),
+  showLevels: () => set({ screen: 'levels', queue: [], winVisible: false, hint: null }),
+  showSkins: () => set({ screen: 'skins', queue: [], winVisible: false, hint: null }),
+
+  requestHint: () => {
+    const { session, hint } = get();
+    if (session.status !== 'playing' || hint !== null) return;
+    const direction = nextMove(session.level, session.state);
+    if (direction === null) {
+      set({ hint: { kind: 'stuck' } });
+      return;
+    }
+    if (!useProgressStore.getState().spendHint()) return;
+    set({ hint: { kind: 'move', direction } });
+  },
 
   move: (direction) => {
     const state = get();
     if (state.queue.length >= MAX_PENDING_ROLLS) return;
-    const { session, outcome } = applyMove(state.session, direction);
-    if (outcome === null) return;
+    const { session, outcome, step } = applyMove(state.session, direction);
+    if (outcome === null || step === null) return;
     const event: RollEvent = {
       id: state.nextEventId,
       from: state.session.state,
       to: session.state,
       direction,
       outcome,
+      rolled: step.rolled,
+      teleported: step.teleported,
+      carried: step.carried,
     };
-    if (outcome === 'won') useProgressStore.getState().recordWin(session.level.id, session.moves);
-    set({ session, queue: [...state.queue, event], nextEventId: state.nextEventId + 1 });
+    const hintEarned =
+      outcome === 'won' && useProgressStore.getState().recordWin(session.level.id, session.moves, session.level.minMoves);
+    set({ session, queue: [...state.queue, event], nextEventId: state.nextEventId + 1, hint: null, hintEarned });
   },
 
   restart: () =>
@@ -108,6 +144,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       queue: [],
       epoch: state.epoch + 1,
       winVisible: false,
+      hint: null,
+  hintEarned: false,
     })),
 
   rollAnimated: (eventId) => {
@@ -121,7 +159,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
         return;
       case 'fell':
         // The fall has been shown: the level starts over.
-        set({ session: restart(state.session), queue: [], epoch: state.epoch + 1 });
+        set({ session: restart(state.session), queue: [], epoch: state.epoch + 1, hint: null });
         return;
       case 'won':
         feedback().win();

@@ -25,6 +25,8 @@ export interface GeneratorFeatures {
   readonly rhythm?: number;
   /** Number of bridge tiles; one button is added with them. */
   readonly bridges?: number;
+  /** Number of moving platforms (each on its own straight track of 3–5 cells). */
+  readonly platforms?: number;
 }
 
 export interface GeneratorOptions {
@@ -130,7 +132,34 @@ class Generator {
       place('O');
       for (let i = 0; i < (f.bridges ?? 0); i++) place(this.random() < 0.5 ? '=' : '+');
     }
+    for (let i = 0; i < (f.platforms ?? 0); i++) this.layTrack(grid);
     return grid;
+  }
+
+  /** A straight track over empty or plain tiles, platform at one end. Tracks stay put while annealing. */
+  private layTrack(grid: Grid): void {
+    const { width, depth } = this.options;
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const length = 3 + this.int(3);
+      const across = this.random() < 0.5;
+      const x0 = this.int(Math.max(1, width - (across ? length : 0)));
+      const z0 = this.int(Math.max(1, depth - (across ? 0 : length)));
+      const cells = Array.from({ length }, (_, i) => (across ? { x: x0 + i, z: z0 } : { x: x0, z: z0 + i }));
+      const free = cells.every(({ x, z }) => {
+        const char = grid[z]?.[x];
+        return char === '.' || char === '#';
+      });
+      // Keep tracks apart so two never merge into one line.
+      const clear = cells.every(({ x, z }) =>
+        [grid[z - 1]?.[x], grid[z + 1]?.[x], grid[z]?.[x - 1], grid[z]?.[x + 1]].every((n) => n !== '-' && n !== 'P'),
+      );
+      if (!free || !clear) continue;
+      cells.forEach(({ x, z }, i) => {
+        const row = grid[z];
+        if (row) row[x] = i === 0 ? 'P' : '-';
+      });
+      return;
+    }
   }
 
   private mutate(source: Grid): Grid {
@@ -191,7 +220,7 @@ class Generator {
       row.forEach((char, x) => {
         if (char === '.') return;
         tiles++;
-        if (!touched.has(`${x},${z}`)) unreachable++;
+        if (char !== '-' && !touched.has(`${x},${z}`)) unreachable++;
         for (const n of [grid[z - 1]?.[x], grid[z + 1]?.[x], row[x - 1], row[x + 1]]) {
           if (n === undefined || n === '.') outline++;
         }
@@ -217,6 +246,7 @@ class Generator {
     if (f.teleport) disabled.push(rows.map((row) => row.replace(/T/g, '#')));
     if ((f.rhythm ?? 0) > 0) disabled.push(rows.map((row) => row.replace(/[ab]/g, '#')));
     if ((f.bridges ?? 0) > 0) disabled.push(rows.map((row) => row.replace(/O/g, '#').replace(/[=+]/g, '#')));
+    if ((f.platforms ?? 0) > 0) disabled.push(rows.map((row) => row.replace(/[P-]/g, '.')));
     let bonus = 0;
     for (const variant of disabled) {
       const parsed = parseLevel({ id: 'variant', rows: variant, minMoves: 1 });
@@ -291,6 +321,7 @@ export function missingMechanics(level: Level, path: readonly Direction[], featu
     const result = step(level, state, direction);
     if (!sameBlock(roll(state.block, direction), result.state.block)) used.add('teleport');
     if (result.state.switched !== state.switched) used.add('button');
+    if (result.carried) used.add('platform');
     state = result.state;
     if (touched(['crumble'], state) || state.broken !== 0) used.add('crumble');
     if (touched(['rhythmA', 'rhythmB'], state)) used.add('rhythm');
@@ -301,6 +332,7 @@ export function missingMechanics(level: Level, path: readonly Direction[], featu
   if (features.teleport && !used.has('teleport')) missing++;
   if ((features.rhythm ?? 0) > 0 && !used.has('rhythm')) missing++;
   if ((features.bridges ?? 0) > 0) missing += (used.has('button') ? 0 : 1) + (used.has('bridge') ? 0 : 1);
+  if ((features.platforms ?? 0) > 0 && !used.has('platform')) missing++;
   return missing;
 }
 

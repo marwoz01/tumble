@@ -5,6 +5,7 @@ import { Block } from './Block';
 import { Board } from './Board';
 import { CameraRig, type ViewInsets } from './CameraRig';
 import { Director } from './Director';
+import { HintArrow } from './HintArrow';
 import { Lights } from './Lights';
 import { Particles } from './Particles';
 import { Canvas } from './r3f';
@@ -20,6 +21,7 @@ export function GameCanvas({ level, insets }: { level: Level; insets: ViewInsets
       <Lights level={level} />
       <Board level={level} />
       <Block />
+      <HintArrow />
       <Particles />
     </Canvas>
   );

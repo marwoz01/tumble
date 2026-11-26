@@ -9,6 +9,7 @@ import { useGameStore } from './src/store/gameStore';
 import { GameScreen } from './src/ui/GameScreen';
 import { hapticFeedback } from './src/ui/haptics';
 import { LevelSelectScreen } from './src/ui/LevelSelectScreen';
+import { SkinsScreen } from './src/ui/SkinsScreen';
 import { UI } from './src/ui/theme';
 import { applyWebDebugParams } from './src/ui/webDebug';
 
@@ -22,7 +23,7 @@ export default function App() {
   // Android back button: from a level go back to the list instead of closing the app.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (useGameStore.getState().screen !== 'game') return false;
+      if (useGameStore.getState().screen === 'levels') return false;
       showLevels();
       return true;
     });
@@ -32,7 +33,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        {screen === 'game' ? <GameScreen /> : <LevelSelectScreen />}
+        {screen === 'game' ? <GameScreen /> : screen === 'skins' ? <SkinsScreen /> : <LevelSelectScreen />}
         <StatusBar style="dark" />
       </SafeAreaProvider>
     </GestureHandlerRootView>

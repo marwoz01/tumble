@@ -1,12 +1,14 @@
 import { useRef } from 'react';
 import type { Group, Mesh } from 'three';
 
-import { occupiedCells, roll, sameBlock } from '../game/block';
+import { occupiedCells } from '../game/block';
 import type { BlockState } from '../game/types';
 import { useGameStore, type RollEvent } from '../store/gameStore';
+import { useProgressStore } from '../store/progressStore';
 import { createPose, easeRoll, restPose, rollMotion, rollPose, type RollMotion } from './blockPose';
 import { dropOffset, easeInQuad, easeOutBack, squash } from './motion';
 import { burst } from './Particles';
+import { skinById } from './skins';
 import { useFrame } from './r3f';
 import { COLORS } from './theme';
 import { timeline } from './timeline';
@@ -22,15 +24,25 @@ const GRAVITY = 18;
 const TELEPORT_OUT = 0.2;
 const TELEPORT_IN = 0.28;
 const TELEPORT_SPARKS = [COLORS.teleport, COLORS.teleportGlow, '#ffffff'];
+/** Platform ride: seconds per track cell, eased at both ends. */
+export const CARRY_SECONDS_PER_CELL = 0.13;
+
+const smoothStep = (t: number) => t * t * (3 - 2 * t);
+
+function carrySeconds(event: RollEvent): number {
+  const cells = Math.abs(event.to.block.x - event.rolled.x) + Math.abs(event.to.block.z - event.rolled.z);
+  return Math.max(0.25, cells * CARRY_SECONDS_PER_CELL);
+}
 const DUST = ['#efe5d4', '#e2d6c1', '#d6c8ae'];
 
 interface Playing {
   readonly event: RollEvent;
   readonly epoch: number;
   readonly motion: RollMotion;
-  /** Where the roll itself ends (before a teleport moves the block on). */
+  /** Where the roll itself ends (before a teleport or a platform moves the block on). */
   readonly landed: BlockState;
   readonly teleported: boolean;
+  readonly carried: boolean;
   sparked: boolean;
   elapsed: number;
 }
@@ -56,6 +68,7 @@ function landingDust(block: BlockState): void {
  * otherwise it sits at the logical position. Nothing here decides game state.
  */
 export function Block() {
+  const skin = skinById(useProgressStore((s) => s.skin));
   const squashGroup = useRef<Group>(null);
   const mesh = useRef<Mesh>(null);
   const playing = useRef<Playing | null>(null);
@@ -82,13 +95,13 @@ export function Block() {
     if (!playing.current) {
       const next = state.queue[0];
       if (next) {
-        const landed = roll(next.from.block, next.direction);
         playing.current = {
           event: next,
           epoch: state.epoch,
           motion: rollMotion(next.from.block, next.direction),
-          landed,
-          teleported: next.outcome !== 'fell' && !sameBlock(landed, next.to.block),
+          landed: next.rolled,
+          teleported: next.teleported,
+          carried: next.carried,
           sparked: false,
           elapsed: 0,
         };
@@ -122,6 +135,7 @@ export function Block() {
       outcome === 'fell' ? FALL_DURATION
       : outcome === 'won' ? SINK_DURATION
       : current.teleported ? TELEPORT_OUT + TELEPORT_IN
+      : current.carried ? carrySeconds(current.event)
       : 0;
 
     rollPose(start.current, current.motion, easeRoll(current.elapsed / rollDuration), pose.current);
@@ -137,6 +151,18 @@ export function Block() {
       const t = Math.min(1, after / SINK_DURATION);
       pose.current.position.y -= 2.4 * t * t;
       node.scale.set(1 - 0.12 * t, 1, 1 - 0.12 * t);
+    } else if (after > 0 && current.carried) {
+      // ride the platform to the other end of its track
+      if (timeline.carry.eventId !== current.event.id) {
+        timeline.carry = { eventId: current.event.id, at: now - after, seconds: afterDuration };
+      }
+      const t = smoothStep(Math.min(1, after / afterDuration));
+      restPose(current.landed, pose.current);
+      const fromX = pose.current.position.x;
+      const fromZ = pose.current.position.z;
+      restPose(current.event.to.block, pose.current);
+      pose.current.position.x = fromX + (pose.current.position.x - fromX) * t;
+      pose.current.position.z = fromZ + (pose.current.position.z - fromZ) * t;
     } else if (after > 0 && current.teleported) {
       if (!current.sparked) {
         current.sparked = true;
@@ -175,7 +201,7 @@ export function Block() {
     <group ref={squashGroup}>
       <mesh ref={mesh} castShadow receiveShadow>
         <boxGeometry args={[1, 2, 1]} />
-        <meshStandardMaterial color={COLORS.block} roughness={0.55} metalness={0.05} />
+        <meshStandardMaterial color={skin.color} roughness={skin.roughness} metalness={skin.metalness} />
       </mesh>
     </group>
   );

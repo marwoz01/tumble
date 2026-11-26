@@ -14,6 +14,8 @@ export const timeline = {
   winAt: -Infinity,
   /** The block last landed after a roll. */
   landedAt: -Infinity,
+  /** A platform ride started: which roll it belongs to, when, and how long it takes. */
+  carry: { eventId: -1, at: -Infinity, seconds: 1 },
   /** Web preview screenshots: skip intros so a single rendered frame shows the finished scene. */
   instant: false,
 };

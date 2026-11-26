@@ -10,6 +10,7 @@ import { Crumbles } from './Crumbles';
 import { Goal } from './Goal';
 import { RIPPLE_SECONDS, introDelay, introDuration, popScale, rippleDelay, rippleOffset } from './motion';
 import { useFrame } from './r3f';
+import { Platforms } from './Platforms';
 import { ShiftingTiles } from './ShiftingTiles';
 import { Teleports } from './Teleports';
 import { COLORS } from './theme';
@@ -89,6 +90,7 @@ export function Board({ level }: { level: Level }) {
       <ShiftingTiles level={level} />
       <Teleports level={level} />
       <Buttons level={level} />
+      <Platforms level={level} />
     </group>
   );
 }

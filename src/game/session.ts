@@ -1,5 +1,5 @@
 import { initialState, step } from './rules';
-import type { Direction, GameState, Level, StepOutcome } from './types';
+import type { Direction, GameState, Level, StepOutcome, StepResult } from './types';
 
 export type SessionStatus = 'playing' | 'fell' | 'won';
 
@@ -15,6 +15,8 @@ export interface MoveResult {
   readonly session: Session;
   /** null when the move was not accepted (level already finished). */
   readonly outcome: StepOutcome | null;
+  /** Details of the move for the scene (null when not accepted). */
+  readonly step: StepResult | null;
 }
 
 export function createSession(level: Level): Session {
@@ -22,7 +24,7 @@ export function createSession(level: Level): Session {
 }
 
 export function applyMove(session: Session, direction: Direction): MoveResult {
-  if (session.status !== 'playing') return { session, outcome: null };
+  if (session.status !== 'playing') return { session, outcome: null, step: null };
   const result = step(session.level, session.state, direction);
   const status: SessionStatus =
     result.outcome === 'fell' ? 'fell' : result.outcome === 'won' ? 'won' : 'playing';
@@ -34,6 +36,7 @@ export function applyMove(session: Session, direction: Direction): MoveResult {
       status,
     },
     outcome: result.outcome,
+    step: result,
   };
 }
 

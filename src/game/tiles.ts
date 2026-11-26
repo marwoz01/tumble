@@ -1,3 +1,4 @@
+import { platformIndexAt } from './platforms';
 import type { Cell, GameState, Level, Tile, TileKind } from './types';
 
 /** How a tile kind behaves. Adding a kind = adding an entry here. */
@@ -30,6 +31,7 @@ export const TILE_RULES: Readonly<Record<TileKind, TileRule>> = {
   button: { ...PLAIN, char: 'O', presses: true },
   bridgeOn: { ...PLAIN, char: '+' },
   bridgeOff: { ...PLAIN, char: '=' },
+  track: { ...PLAIN, char: '-' },
 };
 
 const EMPTY: Tile = { kind: 'empty' };
@@ -42,6 +44,8 @@ export function tileAt(level: Level, x: number, z: number): Tile {
 /** Whether a tile that can come and go is there in this state. Static tiles are always present. */
 export function isPresent(level: Level, state: GameState, kind: TileKind, x: number, z: number): boolean {
   switch (kind) {
+    case 'track':
+      return platformIndexAt(level, state, x, z) >= 0;
     case 'crumble':
       return (state.broken & bitOf(level.crumbles, x, z)) === 0;
     case 'rhythmA':

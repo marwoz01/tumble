@@ -10,7 +10,7 @@ export interface SolveStats {
 }
 
 export function stateKey(state: GameState): string {
-  return `${blockKey(state.block)}|${state.broken}|${state.coins}|${state.tick}|${state.switched}`;
+  return `${blockKey(state.block)}|${state.broken}|${state.coins}|${state.tick}|${state.switched}|${state.ferried}`;
 }
 
 /**
@@ -46,6 +46,11 @@ export function analyze(level: Level, start: GameState = initialState(level)): S
 
 export function solve(level: Level, start: GameState = initialState(level)): Direction[] | null {
   return analyze(level, start).path;
+}
+
+/** The first move of a shortest solution from `state`, or null when the goal can no longer be reached. */
+export function nextMove(level: Level, state: GameState): Direction | null {
+  return solve(level, state)?.[0] ?? null;
 }
 
 function rebuildPath(

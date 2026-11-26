@@ -39,7 +39,9 @@ export type TileKind =
   | 'button'
   /** Bridges flip every time a button is pressed: one kind starts solid, the other starts open. */
   | 'bridgeOn'
-  | 'bridgeOff';
+  | 'bridgeOff'
+  /** Rail for a moving platform: empty except where the platform is right now. */
+  | 'track';
 
 export interface Tile {
   readonly kind: TileKind;
@@ -47,6 +49,15 @@ export interface Tile {
 
 /** Rhythm tiles alternate every move. */
 export const RHYTHM_PERIOD = 2;
+
+/**
+ * A one-tile ferry on a straight track. It waits at one end; a block that stands on it
+ * is carried to the other end, where the ferry waits again.
+ */
+export interface Platform {
+  /** Track cells in order; the ferry starts at `track[0]`. */
+  readonly track: readonly Cell[];
+}
 
 /** Most special items per level: board changes are stored as bits in a 32-bit number. */
 export const MAX_TRACKED_ITEMS = 30;
@@ -71,6 +82,8 @@ export interface Level {
   readonly rhythm: boolean;
   readonly buttons: readonly Cell[];
   readonly bridges: readonly Cell[];
+  /** Moving platforms; the index of one is its bit in `GameState.ferried`. */
+  readonly platforms: readonly Platform[];
   /** Minimum number of moves, computed by the solver and stored with the level. */
   readonly minMoves: number;
 }
@@ -86,6 +99,8 @@ export interface GameState {
   readonly tick: number;
   /** 1 after an odd number of button presses: every bridge is flipped. */
   readonly switched: number;
+  /** Bit i set: platform `level.platforms[i]` waits at the far end of its track. */
+  readonly ferried: number;
 }
 
 export type StepOutcome = 'moved' | 'fell' | 'won';
@@ -93,4 +108,9 @@ export type StepOutcome = 'moved' | 'fell' | 'won';
 export interface StepResult {
   readonly state: GameState;
   readonly outcome: StepOutcome;
+  /** Where the roll itself ended, before a teleport or a platform moved the block on. */
+  readonly rolled: BlockState;
+  readonly teleported: boolean;
+  /** A platform carried the block to the other end of its track. */
+  readonly carried: boolean;
 }

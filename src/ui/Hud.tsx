@@ -3,6 +3,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { selectShownState, useGameStore } from '../store/gameStore';
+import { useProgressStore } from '../store/progressStore';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -39,6 +40,10 @@ export function Hud() {
   const showLevels = useGameStore((s) => s.showLevels);
   const restart = useGameStore((s) => s.restart);
   const shownCoins = useGameStore((s) => selectShownState(s).coins);
+  const hint = useGameStore((s) => s.hint);
+  const requestHint = useGameStore((s) => s.requestHint);
+  const hintsLeft = useProgressStore((s) => s.hints);
+  const stuck = hint?.kind === 'stuck';
   const totalCoins = session.level.coins.length;
   const collectedCoins = countBits(shownCoins);
 
@@ -65,8 +70,16 @@ export function Hud() {
           </Text>
         </View>
       </View>
-      <View pointerEvents="box-none" style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]}>
-        <Button label={`↻  ${STRINGS.restart}`} onPress={restart} />
+      <View pointerEvents="box-none" style={[styles.bottomArea, { paddingBottom: insets.bottom + 12 }]}>
+        {stuck && <Text style={styles.stuck}>{STRINGS.stuck}</Text>}
+        <View pointerEvents="box-none" style={styles.bottom}>
+          <Button label={`↻  ${STRINGS.restart}`} variant={stuck ? 'primary' : 'secondary'} onPress={restart} />
+          <Button
+            label={STRINGS.hint(hintsLeft)}
+            onPress={requestHint}
+            disabled={session.status !== 'playing' || (hintsLeft === 0 && hint === null)}
+          />
+        </View>
       </View>
     </View>
   );
@@ -90,13 +103,23 @@ const styles = StyleSheet.create({
   counter: { minWidth: 72, alignItems: 'flex-end' },
   counterValue: { fontSize: 24, fontWeight: '700', color: UI.ink, fontVariant: ['tabular-nums'] },
   counterLabel: { fontSize: 12, color: UI.muted },
-  bottom: {
+  bottomArea: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 16,
+    alignItems: 'center',
+    gap: 10,
+  },
+  bottom: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
+  stuck: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: UI.ink,
+    backgroundColor: UI.card,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: UI.radius,
+    overflow: 'hidden',
   },
 });

@@ -1,7 +1,7 @@
 import type { LevelSource } from '../game/parser';
 
 /** Mechanics a level can introduce; the difficulty curve restarts at an introduction. */
-export type Mechanic = 'crumble' | 'coin' | 'teleport' | 'rhythm' | 'switch';
+export type Mechanic = 'crumble' | 'coin' | 'teleport' | 'rhythm' | 'switch' | 'platform';
 
 export interface BundledLevel extends LevelSource {
   /** Set on the level that first teaches a mechanic (it should be easy). */
@@ -16,7 +16,8 @@ export interface LevelPack {
 
 /**
  * Legend: '.' empty, '#' floor, 'S' start, 'G' goal, 'x' crumbling tile, 'c' coin,
- * 'T' teleport pair, 'a'/'b' rhythm tiles (solid on even/odd turns), 'O' button, '+'/'=' bridges (start solid/open).
+ * 'T' teleport pair, 'a'/'b' rhythm tiles (solid on even/odd turns), 'O' button, '+'/'=' bridges (start solid/open),
+ * 'P' platform at one end of its '-' track.
  * Levels after the introductions were made with the generator (`npm run generate`) and picked by hand.
  * minMoves is the solver's optimum; src/levels/__tests__/levels.test.ts keeps it honest.
  * Levels 1-3 teach the rules without text: roll, turn, keep aligned on a bridge.
@@ -582,7 +583,111 @@ const SWITCHES: readonly BundledLevel[] = [
   },
 ];
 
-/** Pack 6: everything together. */
+/** Pack 6: platforms carry a block standing on them to the other end of their track. */
+const PLATFORMS: readonly BundledLevel[] = [
+  {
+    id: 'l53',
+    introduces: 'platform',
+    minMoves: 5,
+    rows: [
+      '####....####',
+      '#S##P---####',
+      '####....##G#',
+    ],
+  },
+  {
+    id: 'l54',
+    minMoves: 10,
+    rows: [
+      '.#####',
+      '..##G##',
+      '#..#P##',
+      '#..#-##',
+      '####-#',
+      '.##S##',
+      '...###',
+    ],
+  },
+  {
+    id: 'l55',
+    minMoves: 12,
+    rows: [
+      '.###P###',
+      '##.#-.##',
+      '##.#-###',
+      '####-#G##',
+      '.S##.###',
+      '..#...#',
+    ],
+  },
+  {
+    id: 'l56',
+    minMoves: 14,
+    rows: [
+      '......##',
+      '##.#####',
+      '##S#.##G',
+      '##.##P--',
+      '########',
+      '..######',
+      '.#######',
+    ],
+  },
+  {
+    id: 'l57',
+    minMoves: 17,
+    rows: [
+      '.....#G',
+      '.....####',
+      '.##P---#',
+      '########',
+      '##P--###',
+      '....####',
+      '....#S#',
+    ],
+  },
+  {
+    id: 'l58',
+    minMoves: 19,
+    rows: [
+      '..##',
+      '##S#P##',
+      '####-#P',
+      '####-#-',
+      '.##.-#-',
+      '.###-#G',
+      '.######',
+    ],
+  },
+  {
+    id: 'l59',
+    minMoves: 22,
+    rows: [
+      '####P###',
+      '##Gx-####',
+      '##.#-.x##',
+      '###.-####',
+      'S###-###',
+      '....####',
+      '..##P--',
+    ],
+  },
+  {
+    id: 'l60',
+    minMoves: 26,
+    rows: [
+      '..x#..#',
+      'c####P##',
+      '.###.-###',
+      '.x###-###',
+      '.##.#####',
+      '.#..P---#',
+      '....G##S#',
+    ],
+  },
+];
+
+/** Pack 7: everything together. */
 const MIXED: readonly BundledLevel[] = [
   {
     id: 'l45',
@@ -701,6 +806,7 @@ export const LEVEL_PACKS: readonly LevelPack[] = [
   { id: 'teleports', name: 'Teleporty', levels: TELEPORTS },
   { id: 'rhythm', name: 'Rytm', levels: RHYTHM },
   { id: 'switches', name: 'Przyciski i mosty', levels: SWITCHES },
+  { id: 'platforms', name: 'Platformy', levels: PLATFORMS },
   { id: 'mixed', name: 'Wszystko naraz', levels: MIXED },
 ];
 
