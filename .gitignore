@@ -42,3 +42,8 @@ yarn-error.*
 
 # local export checks
 dist-*/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

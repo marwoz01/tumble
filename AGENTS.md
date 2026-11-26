@@ -35,6 +35,9 @@ A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameSto
 - `src/polyfills.ts` must stay the first import in `index.ts` (three >= 0.186 calls `process.emitWarning`, which React Native lacks).
 - Rules: no `any`, no game logic in components, every level must stay solvable (`npm test`).
 - Web preview: `npx expo start --web`; `?level=3&moves=eesw` opens a level and replays moves.
+- End-to-end tests: `npm run e2e` (Playwright, local Chrome, WebGL on SwiftShader). It builds the web export and serves it on port 8790;
+  `?e2e` exposes the stores as `window.tumble` so tests wait for animations instead of sleeping. `e2e/levels.spec.ts` wins every level.
+- Lint: `npm run lint` (ESLint flat config, `eslint-config-expo`).
 
 ## Building with EAS
 

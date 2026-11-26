@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,7 +11,7 @@ import { UI } from './theme';
 
 /** Slides and fades in after `delay` ms. */
 function Appear({ delay, children }: { delay: number; children: ReactNode }) {
-  const progress = useRef(new Animated.Value(0)).current;
+  const progress = useState(() => new Animated.Value(0))[0];
   useEffect(() => {
     const animation = Animated.timing(progress, {
       toValue: 1,

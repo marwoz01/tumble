@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 import { LEVELS } from '../levels';
@@ -20,11 +20,11 @@ export function WinOverlay() {
   const showLevels = useGameStore((s) => s.showLevels);
   const hintEarned = useGameStore((s) => s.hintEarned);
 
-  const backdrop = useRef(new Animated.Value(0)).current;
-  const card = useRef(new Animated.Value(0)).current;
-  const title = useRef(new Animated.Value(0)).current;
-  const badge = useRef(new Animated.Value(0)).current;
-  const actions = useRef(new Animated.Value(0)).current;
+  const backdrop = useState(() => new Animated.Value(0))[0];
+  const card = useState(() => new Animated.Value(0))[0];
+  const title = useState(() => new Animated.Value(0))[0];
+  const badge = useState(() => new Animated.Value(0))[0];
+  const actions = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     const parts = [backdrop, card, title, badge, actions];
@@ -54,7 +54,8 @@ export function WinOverlay() {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <Animated.View style={[styles.backdrop, { opacity: backdrop }]} />
+      {/* Dims the board but lets touches through, so the HUD ("Poziomy", restart) stays usable. */}
+      <Animated.View pointerEvents="none" style={[styles.backdrop, { opacity: backdrop }]} />
       <View style={styles.center} pointerEvents="box-none">
         <Animated.View
           style={[

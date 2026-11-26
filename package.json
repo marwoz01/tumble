@@ -20,9 +20,12 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "@types/three": "^0.187.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.15",
     "typescript": "~6.0.3"
@@ -34,7 +37,10 @@
     "web": "expo start --web",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "generate": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/generate-levels.ts"
+    "generate": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/generate-levels.ts",
+    "lint": "expo lint",
+    "build:web": "expo export --platform web --output-dir dist-web",
+    "e2e": "playwright test"
   },
   "private": true,
   "jest": {
@@ -43,6 +49,10 @@
       "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|three))",
       "/node_modules/react-native-reanimated/plugin/",
       "/node_modules/@react-native/babel-preset/"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/e2e/"
     ]
   }
 }

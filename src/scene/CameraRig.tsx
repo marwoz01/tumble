@@ -16,11 +16,13 @@ const MAX_ZOOM = 90;
 
 /** Isometric orthographic camera, zoomed and centred so the whole board fits the free area. */
 export function CameraRig({ level, insets }: { level: Level; insets: ViewInsets }) {
-  const camera = useThree((s) => s.camera);
+  // Read the camera inside the effect: it is a three object we configure, not React state.
+  const getState = useThree((s) => s.get);
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
 
   useLayoutEffect(() => {
+    const { camera } = getState();
     const basis = screenBasis();
     const cx = (level.width - 1) / 2;
     const cz = (level.depth - 1) / 2;
@@ -69,7 +71,7 @@ export function CameraRig({ level, insets }: { level: Level; insets: ViewInsets 
     camera.near = 0.1;
     camera.far = DISTANCE * 4;
     camera.updateProjectionMatrix();
-  }, [camera, width, height, level, insets.top, insets.bottom]);
+  }, [getState, width, height, level, insets.top, insets.bottom]);
 
   return null;
 }

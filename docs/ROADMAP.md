@@ -40,6 +40,13 @@ Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadz
 - Waluta do odblokowania: gwiazdki za przejście w minimum ruchów albo monety z poziomów.
 - Paleta sceny jest już w jednym miejscu (`src/scene/theme.ts`), więc skórki planszy też są możliwe.
 
+## Jakość
+
+- ✅ Testy jednostkowe (Jest): logika, solver, generator, store'y, każdy poziom rozwiązywalny.
+- ✅ Testy end-to-end (Playwright, `npm run e2e`): menu, postęp i zapis, skórki, klawiatura i przeciągnięcie,
+  upadek, restart, podpowiedzi, każda mechanika oraz przejście każdego poziomu w minimum ruchów w prawdziwej aplikacji.
+- ✅ ESLint (`npm run lint`).
+
 ## Etap 5 – monetyzacja
 
 | Element | Pomysł |

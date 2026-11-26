@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,7 +20,7 @@ function countBits(bits: number): number {
 
 /** Briefly pops its content whenever `value` changes. */
 function Pop({ value, children }: { value: number; children: ReactNode }) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useState(() => new Animated.Value(1))[0];
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -63,7 +63,7 @@ export function Hud() {
         </View>
         <View style={styles.counter}>
           <Pop value={session.moves}>
-            <Text style={styles.counterValue}>{session.moves}</Text>
+            <Text testID="moves" style={styles.counterValue}>{session.moves}</Text>
           </Pop>
           <Text style={styles.counterLabel}>
             {STRINGS.best} {session.level.minMoves}
