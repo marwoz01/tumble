@@ -1,29 +1,56 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { playSound } from '../audio/audio';
 import { LEVELS, PACK_SECTIONS } from '../levels';
+import { skinById } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
 import { countStars, isUnlocked, useProgressStore } from '../store/progressStore';
-import { playSound } from '../audio/audio';
-import { dayNumber, giftStatus } from '../store/rewards';
 import { Button } from './Button';
-import { DailyGift } from './DailyGift';
-import { SettingsSheet } from './SettingsSheet';
 import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
 
-/** Slides and fades in after `delay` ms. */
+/** Vertical distance between levels on the path, and the path's sideways zigzag (fractions of the width). */
+const ROW = 96;
+const ZIGZAG = [0.5, 0.74, 0.5, 0.26] as const;
+const TILE = 66;
+const DEPTH = 10;
+
+type NodeState = 'perfect' | 'done' | 'current' | 'open' | 'locked';
+
+const NODE_COLORS: Readonly<Record<NodeState, { face: string; edge: string; ink: string }>> = {
+  perfect: { face: '#f2c440', edge: '#b8861a', ink: '#5a3d00' },
+  done: { face: '#7cc07a', edge: '#4c8a4a', ink: '#ffffff' },
+  current: { face: UI.accent, edge: '#a8402b', ink: '#ffffff' },
+  open: { face: '#f3e9d6', edge: '#cdbd9f', ink: UI.ink },
+  locked: { face: '#ddd3c3', edge: '#bdb09b', ink: '#a39684' },
+};
+
+/** Pack banners get their own colour, so each chapter of the journey feels like a new place. */
+const PACK_COLORS = ['#e2795f', '#c9a15a', '#8f79d8', '#5fb3a6', '#5a9bd8', '#c96aa0', '#7c8a5a'] as const;
+
+/** Pops in after `delay` ms. */
 function Appear({ delay, children }: { delay: number; children: ReactNode }) {
-  const progress = useState(() => new Animated.Value(0))[0];
+  const [progress] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: 380,
+      duration: 360,
       delay,
-      easing: Easing.out(Easing.back(1.6)),
+      easing: Easing.out(Easing.back(1.8)),
       useNativeDriver: true,
     });
     animation.start();
@@ -33,10 +60,7 @@ function Appear({ delay, children }: { delay: number; children: ReactNode }) {
     <Animated.View
       style={{
         opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
-        transform: [
-          { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) },
-          { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
-        ],
+        transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
       }}
     >
       {children}
@@ -44,138 +68,251 @@ function Appear({ delay, children }: { delay: number; children: ReactNode }) {
   );
 }
 
-/** The daily gift pops up by itself only once per app start. */
-let giftOfferedThisRun = false;
+/** The player's block standing on the current level, bobbing gently. */
+function Avatar() {
+  const skin = skinById(useProgressStore((s) => s.skin));
+  const [bob] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: 650, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [bob]);
+  const front = skin.swatch[0] ?? skin.color;
+  const side = skin.swatch[1] ?? skin.color;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.avatar, { transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -8] }) }] }]}
+    >
+      <View style={[styles.avatarTop, { backgroundColor: front }]} />
+      <View style={styles.avatarBody}>
+        <View style={[styles.avatarFront, { backgroundColor: front }]} />
+        <View style={[styles.avatarSide, { backgroundColor: side }]} />
+      </View>
+    </Animated.View>
+  );
+}
 
+function LevelNode({ index, state, onPress }: { index: number; state: NodeState; onPress: () => void }) {
+  const colors = NODE_COLORS[state];
+  const locked = state === 'locked';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={STRINGS.level(index + 1)}
+      accessibilityState={{ disabled: locked }}
+      disabled={locked}
+      onPress={() => {
+        playSound('tap');
+        onPress();
+      }}
+    >
+      {({ pressed }) => (
+        <View style={styles.node}>
+          <View style={[styles.tile, styles.tileEdge, { backgroundColor: colors.edge }]} />
+          <View
+            style={[styles.tile, { backgroundColor: colors.face, transform: [{ translateY: pressed ? DEPTH - 2 : 0 }] }]}
+          >
+            <View style={styles.tileShine} />
+            <Text style={[styles.number, { color: colors.ink }]}>{locked ? '🔒' : index + 1}</Text>
+          </View>
+          {(state === 'perfect' || state === 'done') && (
+            <View style={[styles.mark, state === 'perfect' ? styles.markPerfect : styles.markDone]}>
+              <Text style={styles.markText}>{state === 'perfect' ? '★' : '✓'}</Text>
+            </View>
+          )}
+          {state === 'current' && <Avatar />}
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+/** The level map: every pack is a stretch of a winding path, one chunky tile per level. */
 export function LevelSelectScreen() {
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
   const completed = useProgressStore((s) => s.completed);
-  const openLevel = useGameStore((s) => s.openLevel);
-  const showSkins = useGameStore((s) => s.showSkins);
   const wallet = useProgressStore((s) => s.wallet);
-  const gift = useProgressStore((s) => s.gift);
+  const openLevel = useGameStore((s) => s.openLevel);
+  const showHome = useGameStore((s) => s.showHome);
   const stars = countStars(LEVELS, completed);
-  const giftReady = giftStatus(gift, dayNumber(new Date())).available;
-  // Offer the gift once per app start, when there is one to claim.
-  const [giftOpen, setGiftOpen] = useState(() => giftReady && !giftOfferedThisRun);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  useEffect(() => {
-    if (giftOpen) giftOfferedThisRun = true;
-  }, [giftOpen]);
+  const width = Math.min(window.width, 440);
+  const firstOpen = LEVELS.findIndex((level) => completed[level.id] === undefined);
+  const current = firstOpen < 0 ? LEVELS.length - 1 : firstOpen;
+  const scroll = useRef<ScrollViewInstance>(null);
+  const scrolled = useRef(false);
+
+  const stateOf = (index: number): NodeState => {
+    const level = LEVELS[index];
+    const progress = level ? completed[level.id] : undefined;
+    if (level && progress) return progress.bestMoves <= level.minMoves ? 'perfect' : 'done';
+    if (index === current) return 'current';
+    return UNLOCK_ALL_LEVELS || isUnlocked(LEVELS, completed, index) ? 'open' : 'locked';
+  };
 
   return (
     <View style={styles.screen}>
-      <ScrollView
-        style={styles.screen}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 }]}
-      >
-        <Appear delay={0}>
-          <Text style={styles.title}>{STRINGS.appTitle}</Text>
-        </Appear>
-        <Appear delay={60}>
-          <View style={styles.bar}>
-            <Text style={styles.stars}>{STRINGS.stars(stars)}</Text>
-            <WalletPill amount={wallet} />
-            <View>
-              <Button label="🎁" onPress={() => setGiftOpen(true)} />
-              {giftReady && <View style={styles.giftDot} pointerEvents="none" />}
-            </View>
-            <Button label={STRINGS.skins} onPress={showSkins} />
-          </View>
-        </Appear>
-        {PACK_SECTIONS.map((pack, packIndex) => (
-          <View key={pack.id} style={styles.pack}>
-            <Appear delay={80 + packIndex * 120}>
-              <Text style={styles.packName}>{pack.name}</Text>
-            </Appear>
-            <View style={styles.grid}>
-              {pack.levelIndices.map((index) => {
-                const level = LEVELS[index];
-                if (!level) return null;
-                const unlocked = UNLOCK_ALL_LEVELS || isUnlocked(LEVELS, completed, index);
-                const progress = completed[level.id];
-                const perfect = progress !== undefined && progress.bestMoves <= level.minMoves;
-                return (
-                  <Appear key={level.id} delay={120 + index * 35}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={STRINGS.level(index + 1)}
-                      accessibilityState={{ disabled: !unlocked }}
-                      disabled={!unlocked}
-                      onPress={() => {
-                        playSound('tap');
-                        openLevel(index);
-                      }}
-                      style={({ pressed }) => [
-                        styles.tile,
-                        !unlocked && styles.tileLocked,
-                        progress && styles.tileDone,
-                        perfect && styles.tilePerfect,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Text style={[styles.number, !unlocked && styles.lockedText]}>{index + 1}</Text>
-                      {progress && <Text style={[styles.mark, perfect && styles.markPerfect]}>{perfect ? '★' : '✓'}</Text>}
-                    </Pressable>
-                  </Appear>
-                );
-              })}
-            </View>
-          </View>
-        ))}
-      </ScrollView>
-      <View style={[styles.settingsButton, { top: insets.top + 8 }]}>
-        <Button label="⚙️" onPress={() => setSettingsOpen(true)} />
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+        <Button label="←" onPress={showHome} />
+        <View style={styles.titleBox}>
+          <Text style={styles.title}>{STRINGS.levels}</Text>
+          <Text style={styles.stars}>{STRINGS.stars(stars)}</Text>
+        </View>
+        <WalletPill amount={wallet} />
       </View>
-      {giftOpen && <DailyGift onClose={() => setGiftOpen(false)} />}
-      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
+
+      <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}>
+        {PACK_SECTIONS.map((pack, packIndex) => {
+          const packStars = pack.levelIndices.filter((i) => stateOf(i) === 'perfect').length;
+          const accent = PACK_COLORS[packIndex % PACK_COLORS.length] ?? UI.accent;
+          const height = pack.levelIndices.length * ROW + 10;
+          return (
+            <View
+              key={pack.id}
+              style={styles.pack}
+              onLayout={(event) => {
+                // Open the journey at the level the player is on.
+                if (scrolled.current || !pack.levelIndices.includes(current)) return;
+                scrolled.current = true;
+                const row = pack.levelIndices.indexOf(current);
+                const y = event.nativeEvent.layout.y + 80 + row * ROW - window.height * 0.4;
+                scroll.current?.scrollTo({ y: Math.max(0, y), animated: false });
+              }}
+            >
+              <Appear delay={Math.min(packIndex, 3) * 90}>
+                <View style={[styles.banner, { backgroundColor: accent }]}>
+                  <Text style={styles.bannerName}>{pack.name}</Text>
+                  <Text style={styles.bannerStars}>
+                    ★ {packStars}/{pack.levelIndices.length}
+                  </Text>
+                </View>
+              </Appear>
+              <View style={[styles.path, { width, height }]}>
+                {pack.levelIndices.map((index, row) => {
+                  const x = width * (ZIGZAG[row % ZIGZAG.length] ?? 0.5);
+                  const nextX = width * (ZIGZAG[(row + 1) % ZIGZAG.length] ?? 0.5);
+                  const y = row * ROW + 14;
+                  const last = row === pack.levelIndices.length - 1;
+                  return (
+                    <View key={index}>
+                      {!last &&
+                        [0.3, 0.5, 0.7].map((t) => (
+                          <View
+                            key={t}
+                            style={[
+                              styles.dot,
+                              index < current && styles.dotDone,
+                              { left: x + (nextX - x) * t - 4, top: y + TILE / 2 + ROW * t - 4 },
+                            ]}
+                          />
+                        ))}
+                      <View style={[styles.nodeSlot, { left: x - TILE / 2, top: y }]}>
+                        <Appear delay={Math.min(Math.abs(index - current), 12) * 45}>
+                          <LevelNode index={index} state={stateOf(index)} onPress={() => openLevel(index)} />
+                        </Appear>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: UI.background },
-  content: { paddingHorizontal: 20, alignItems: 'center' },
-  title: { fontSize: 48, fontWeight: '800', color: UI.accent, letterSpacing: 1, marginBottom: 8 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' },
-  settingsButton: { position: 'absolute', right: 16 },
-  giftDot: {
-    position: 'absolute',
-    top: -3,
-    right: -3,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: UI.accent,
-    borderWidth: 2,
-    borderColor: UI.background,
-  },
-  stars: { fontSize: 20, fontWeight: '800', color: UI.coin },
-  pack: { width: '100%', maxWidth: 420, marginTop: 20 },
-  packName: { fontSize: 17, fontWeight: '700', color: UI.ink, marginBottom: 12, marginLeft: 4 },
-  grid: {
+  topBar: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-start',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 8,
     gap: 12,
-    width: '100%',
+    zIndex: 2,
   },
+  titleBox: { flex: 1, alignItems: 'center' },
+  title: { fontSize: 22, fontWeight: '900', color: UI.ink },
+  stars: { fontSize: 14, fontWeight: '800', color: UI.coin },
+  content: { alignItems: 'center', paddingTop: 8 },
+  pack: { alignItems: 'center', marginTop: 12 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    borderRadius: 18,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  bannerName: { fontSize: 18, fontWeight: '900', color: '#ffffff' },
+  bannerStars: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#ffffff',
+    backgroundColor: 'rgba(0,0,0,0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  path: { position: 'relative', marginTop: 12 },
+  dot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: '#d8ccb8' },
+  dotDone: { backgroundColor: '#9fcf9d' },
+  nodeSlot: { position: 'absolute', width: TILE },
+  node: { width: TILE, height: TILE + DEPTH },
   tile: {
-    width: 72,
-    height: 72,
-    borderRadius: UI.radius,
-    backgroundColor: UI.card,
-    borderWidth: 1.5,
-    borderColor: '#e2d8c8',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: TILE,
+    height: TILE,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  tileLocked: { backgroundColor: UI.locked, borderColor: UI.locked },
-  tileDone: { borderColor: UI.success },
-  tilePerfect: { borderColor: UI.coin },
-  pressed: { opacity: 0.7, transform: [{ scale: 0.94 }] },
-  number: { fontSize: 26, fontWeight: '800', color: UI.ink },
-  lockedText: { color: '#a89c8b' },
-  mark: { position: 'absolute', top: 4, right: 7, fontSize: 14, fontWeight: '800', color: UI.success },
-  markPerfect: { color: UI.coin },
+  tileEdge: { top: DEPTH },
+  tileShine: {
+    position: 'absolute',
+    top: 5,
+    left: 10,
+    right: 10,
+    height: 10,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255,255,255,0.3)',
+  },
+  number: { fontSize: 24, fontWeight: '900' },
+  mark: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#ffffff',
+  },
+  markPerfect: { backgroundColor: UI.coin },
+  markDone: { backgroundColor: UI.success },
+  markText: { color: '#ffffff', fontSize: 12, fontWeight: '900' },
+  avatar: { position: 'absolute', left: TILE / 2 - 13, top: -44, width: 26, alignItems: 'stretch' },
+  avatarTop: { height: 7, marginLeft: 5, borderTopLeftRadius: 2, borderTopRightRadius: 2, opacity: 0.8 },
+  avatarBody: { height: 40, flexDirection: 'row' },
+  avatarFront: { flex: 3, borderBottomLeftRadius: 2 },
+  avatarSide: { flex: 1, opacity: 0.6, borderBottomRightRadius: 2 },
 });

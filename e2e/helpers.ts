@@ -30,7 +30,7 @@ export { expect };
 
 /**
  * Opens the app with the test hook; `query` may open a level directly (`level=3`).
- * On the level list the daily gift pops up first; it is closed unless `keepGift` is set.
+ * On the home screen the daily gift pops up first; it is closed unless `keepGift` is set.
  */
 export async function openApp(page: Page, query = '', options: { keepGift?: boolean } = {}): Promise<void> {
   await page.goto(`/?e2e${query ? `&${query}` : ''}`);
@@ -38,7 +38,13 @@ export async function openApp(page: Page, query = '', options: { keepGift?: bool
   if (!query && !options.keepGift) await closeGift(page);
 }
 
-/** Closes the daily gift pop-up (it appears on the level list while a gift is waiting). */
+/** From the home screen to the level map. */
+export async function openMap(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Poziomy', exact: true }).click();
+  await expect(page.getByText('Pierwsze kroki', { exact: true })).toBeVisible();
+}
+
+/** Closes the daily gift pop-up (it appears on the home screen while a gift is waiting). */
 export async function closeGift(page: Page): Promise<void> {
   const close = page.getByRole('button', { name: 'Zamknij' });
   await close.waitFor({ timeout: 10_000 });

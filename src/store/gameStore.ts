@@ -40,7 +40,7 @@ export function selectTargetState(state: { readonly queue: readonly RollEvent[];
 /** The roll being animated plus at most one waiting roll. Extra swipes are ignored. */
 export const MAX_PENDING_ROLLS = 2;
 
-export type Screen = 'levels' | 'game' | 'skins';
+export type Screen = 'home' | 'levels' | 'game' | 'skins';
 
 /** A hint on screen: the next good move, or the news that this attempt can no longer win. */
 export type Hint = { readonly kind: 'move'; readonly direction: Direction } | { readonly kind: 'stuck' };
@@ -63,6 +63,7 @@ interface GameStoreState {
   readonly lastReward: WinReward | null;
 
   readonly openLevel: (index: number) => void;
+  readonly showHome: () => void;
   readonly showLevels: () => void;
   readonly showSkins: () => void;
   /** Shows the next good move (costs a hint, or coins when out of hints), or that the level must be restarted (free). */
@@ -80,7 +81,7 @@ function levelAt(index: number) {
 }
 
 export const useGameStore = create<GameStoreState>()((set, get) => ({
-  screen: 'levels',
+  screen: 'home',
   levelIndex: 0,
   session: createSession(levelAt(0)),
   queue: [],
@@ -104,6 +105,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
   lastReward: null,
     })),
 
+  showHome: () => set({ screen: 'home', queue: [], winVisible: false, hint: null }),
   showLevels: () => set({ screen: 'levels', queue: [], winVisible: false, hint: null }),
   showSkins: () => set({ screen: 'skins', queue: [], winVisible: false, hint: null }),
 

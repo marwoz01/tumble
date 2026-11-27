@@ -69,7 +69,7 @@ export function SkinsScreen() {
   const owned = useProgressStore((s) => s.ownedSkins);
   const setSkin = useProgressStore((s) => s.setSkin);
   const buySkin = useProgressStore((s) => s.buySkin);
-  const showLevels = useGameStore((s) => s.showLevels);
+  const showHome = useGameStore((s) => s.showHome);
   const [previewId, setPreviewId] = useState(selected);
   const preview = skinById(previewId);
   const secret = useSecretCode((skin) => setPreviewId(skin.id));
@@ -92,7 +92,7 @@ export function SkinsScreen() {
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Button label={STRINGS.back} onPress={showLevels} />
+        <Button label={STRINGS.back} onPress={showHome} />
         <Pressable style={styles.titleBox} onPress={secret.tapTitle} accessibilityRole="header">
           <Text style={styles.title}>{STRINGS.skins}</Text>
         </Pressable>

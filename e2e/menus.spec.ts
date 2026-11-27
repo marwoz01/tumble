@@ -2,7 +2,7 @@ import { LEVELS } from '../src/levels';
 import { solve } from '../src/game/solver';
 import { SKINS } from '../src/scene/skins';
 import { DAILY_GIFTS, FIRST_WIN_COINS, PERFECT_BONUS_COINS } from '../src/store/rewards';
-import { closeGift, expect, levelButton, openApp, play, test, waitForBoard } from './helpers';
+import { closeGift, expect, levelButton, openApp, openMap, play, test, waitForBoard } from './helpers';
 
 function solution(index: number) {
   const level = LEVELS[index];
@@ -13,9 +13,11 @@ function solution(index: number) {
 
 const PERFECT_FIRST_WIN = FIRST_WIN_COINS + PERFECT_BONUS_COINS;
 
-test('the level list shows every pack, the first level open and the rest locked', async ({ page }) => {
+test('the home screen plays the next level, and the map shows every pack', async ({ page }) => {
   await openApp(page);
-  await expect(page.getByText('Tumble', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tumble', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Graj' })).toContainText('Poziom 1');
+  await openMap(page);
   for (const pack of ['Pierwsze kroki', 'Kruche pola i monety', 'Teleporty', 'Rytm', 'Przyciski i mosty', 'Platformy', 'Wszystko naraz']) {
     await expect(page.getByText(pack, { exact: true })).toBeVisible();
   }
@@ -28,7 +30,8 @@ test('the level list shows every pack, the first level open and the rest locked'
 
 test('winning pays coins that fly into the wallet, unlocks the next level and survives a reload', async ({ page }) => {
   await openApp(page);
-  await levelButton(page, 1).click();
+  // The play button pulses forever, so it never counts as "stable": click it without waiting for that.
+  await page.getByRole('button', { name: 'Graj' }).click({ force: true });
   await waitForBoard(page);
   await play(page, solution(0));
   await expect(page.getByText('Udało się!')).toBeVisible();
@@ -46,6 +49,8 @@ test('winning pays coins that fly into the wallet, unlocks the next level and su
 
   await page.reload();
   await closeGift(page);
+  await expect(page.getByRole('button', { name: 'Graj' })).toContainText('Poziom 2');
+  await openMap(page);
   await expect(levelButton(page, 2)).toBeEnabled();
   await expect(levelButton(page, 3)).toBeDisabled();
   await expect(page.getByText('★ 1', { exact: true })).toBeVisible();
@@ -65,9 +70,9 @@ test('the daily gift pops up once, pays out and waits for tomorrow', async ({ pa
 
   // Claimed: it does not pop up again, but can still be opened from its button.
   await page.reload();
-  await expect(page.getByText('Tumble', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Graj' })).toBeVisible();
   await expect(page.getByText('🎁 Prezent dnia')).toHaveCount(0);
-  await page.getByRole('button', { name: '🎁' }).click();
+  await page.getByRole('button', { name: 'Prezent dnia' }).click();
   await expect(page.getByRole('button', { name: 'Wróć jutro' })).toBeDisabled();
 });
 
@@ -78,6 +83,7 @@ test('skins are previewed, bought with coins and the choice is kept', async ({ p
   await expect(page.getByTestId('preview-name')).toHaveText('Miętowy');
   await expect(page.getByRole('button', { name: /Brakuje/ })).toBeDisabled();
   await page.getByRole('button', { name: 'Wróć' }).click();
+  await openMap(page);
 
   // Three perfect first wins pay for the first skin.
   for (const index of [0, 1, 2]) {
@@ -88,6 +94,7 @@ test('skins are previewed, bought with coins and the choice is kept', async ({ p
     await page.getByRole('button', { name: 'Poziomy' }).click();
   }
   await expect(page.getByTestId('wallet')).toHaveText(String(3 * PERFECT_FIRST_WIN));
+  await page.getByRole('button', { name: '←' }).click();
   await page.getByRole('button', { name: 'Skórki' }).click();
   await page.getByRole('button', { name: 'Miętowy' }).click();
   await page.getByRole('button', { name: 'Kup za 100 ●' }).click();
@@ -139,4 +146,19 @@ test('every skin can be worn in a level without errors', async ({ page }) => {
     await play(page, ['east', 'west']);
   }
   await expect(page.getByTestId('moves')).toHaveText(String(ids.length * 2));
+});
+
+test('settings switch sounds, music and vibration, and remember them', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: '⚙️' }).click();
+  await expect(page.getByText('Ustawienia', { exact: true })).toBeVisible();
+  await page.getByRole('switch', { name: 'Muzyka' }).click();
+  await page.getByRole('switch', { name: 'Wibracje' }).click();
+  await page.getByRole('button', { name: 'Zamknij' }).click();
+  await page.reload();
+  const settings = await page.evaluate(() => {
+    const raw = window.localStorage.getItem('tumble-settings');
+    return raw ? (JSON.parse(raw) as { state: { sound: boolean; music: boolean; haptics: boolean } }).state : null;
+  });
+  expect(settings).toEqual({ sound: true, music: false, haptics: false });
 });

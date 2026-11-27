@@ -42,6 +42,12 @@ Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadz
 - ✅ Prezent dnia: 7-dniowa seria (monety i podpowiedzi), przerwa zeruje serię.
 - ✅ Podpowiedź można dokupić za monety, gdy się skończą.
 
+## Etap 4b – oprawa ✅
+
+- ✅ Dźwięki (14 efektów) i muzyka w tle, wygenerowane skryptem `scripts/make-sounds.mjs`; ustawienia: dźwięki, muzyka, wibracje.
+- ✅ Ekran startowy: żywa scena 3D (unosząca się wyspa, klocek w wybranej skórce), duży przycisk „Graj”, skróty do mapy, skórek i prezentu.
+- ✅ Mapa poziomów jako ścieżka: wypukłe płytki zygzakiem, kolor = stan poziomu, klocek gracza na bieżącym poziomie.
+
 ## Jakość
 
 - ✅ Testy jednostkowe (Jest): logika, solver, generator, store'y, każdy poziom rozwiązywalny.

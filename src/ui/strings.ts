@@ -6,6 +6,7 @@ export const STRINGS = {
   best: 'Minimum',
   restart: 'Od nowa',
   levels: 'Poziomy',
+  play: 'Graj',
   coins: (collected: number, total: number) => `● ${collected}/${total}`,
   winTitle: 'Udało się!',
   winPerfect: 'Idealnie',
