@@ -31,6 +31,10 @@ export const STRINGS = {
   giftReward: (coins: number, hints: number) =>
     [coins > 0 ? `+${coins} ●` : '', hints > 0 ? `+${hints} 💡` : ''].filter(Boolean).join('  '),
   close: 'Zamknij',
+  settings: 'Ustawienia',
+  soundEffects: 'Dźwięki',
+  music: 'Muzyka',
+  vibration: 'Wibracje',
   back: 'Wróć',
   codePlaceholder: 'Szyfr',
   codeConfirm: 'OK',

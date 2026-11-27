@@ -5,9 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LEVELS, PACK_SECTIONS } from '../levels';
 import { useGameStore } from '../store/gameStore';
 import { countStars, isUnlocked, useProgressStore } from '../store/progressStore';
+import { playSound } from '../audio/audio';
 import { dayNumber, giftStatus } from '../store/rewards';
 import { Button } from './Button';
 import { DailyGift } from './DailyGift';
+import { SettingsSheet } from './SettingsSheet';
 import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -56,6 +58,7 @@ export function LevelSelectScreen() {
   const giftReady = giftStatus(gift, dayNumber(new Date())).available;
   // Offer the gift once per app start, when there is one to claim.
   const [giftOpen, setGiftOpen] = useState(() => giftReady && !giftOfferedThisRun);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => {
     if (giftOpen) giftOfferedThisRun = true;
   }, [giftOpen]);
@@ -99,7 +102,10 @@ export function LevelSelectScreen() {
                       accessibilityLabel={STRINGS.level(index + 1)}
                       accessibilityState={{ disabled: !unlocked }}
                       disabled={!unlocked}
-                      onPress={() => openLevel(index)}
+                      onPress={() => {
+                        playSound('tap');
+                        openLevel(index);
+                      }}
                       style={({ pressed }) => [
                         styles.tile,
                         !unlocked && styles.tileLocked,
@@ -118,7 +124,11 @@ export function LevelSelectScreen() {
           </View>
         ))}
       </ScrollView>
+      <View style={[styles.settingsButton, { top: insets.top + 8 }]}>
+        <Button label="⚙️" onPress={() => setSettingsOpen(true)} />
+      </View>
       {giftOpen && <DailyGift onClose={() => setGiftOpen(false)} />}
+      {settingsOpen && <SettingsSheet onClose={() => setSettingsOpen(false)} />}
     </View>
   );
 }
@@ -128,6 +138,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, alignItems: 'center' },
   title: { fontSize: 48, fontWeight: '800', color: UI.accent, letterSpacing: 1, marginBottom: 8 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' },
+  settingsButton: { position: 'absolute', right: 16 },
   giftDot: {
     position: 'absolute',
     top: -3,

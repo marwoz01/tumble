@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 
 const PORT = 8790;
 
@@ -15,10 +15,14 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   use: {
-    ...devices['Pixel 7'],
+    // Phone-sized, but at 1x pixel density: WebGL runs on the CPU here, so pixels cost time.
+    viewport: { width: 400, height: 820 },
+    deviceScaleFactor: 1,
     baseURL: `http://127.0.0.1:${PORT}`,
     channel: 'chrome',
-    launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
+    launchOptions: {
+      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+    },
     trace: 'retain-on-failure',
   },
   webServer: {

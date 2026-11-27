@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { playSound } from '../audio/audio';
 import { UI } from './theme';
 
 interface Props {
@@ -16,7 +17,10 @@ export function Button({ label, onPress, variant = 'secondary', disabled = false
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
-      onPress={onPress}
+      onPress={() => {
+        playSound('tap');
+        onPress();
+      }}
       hitSlop={8}
       style={({ pressed }) => [
         styles.base,

@@ -21,6 +21,16 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "backgroundColor": "#efe7da"
+    "backgroundColor": "#efe7da",
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
+    ]
   }
 }

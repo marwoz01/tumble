@@ -4,6 +4,7 @@ import { BackHandler, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { initAudio } from './src/audio/audio';
 import { setFeedback } from './src/store/feedback';
 import { useGameStore } from './src/store/gameStore';
 import { GameScreen } from './src/ui/GameScreen';
@@ -14,6 +15,7 @@ import { UI } from './src/ui/theme';
 import { applyWebDebugParams } from './src/ui/webDebug';
 
 setFeedback(hapticFeedback);
+initAudio();
 applyWebDebugParams();
 
 export default function App() {

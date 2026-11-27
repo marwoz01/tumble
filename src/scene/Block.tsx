@@ -7,6 +7,7 @@ import { useGameStore, type RollEvent } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
 import { createPose, easeRoll, restPose, rollMotion, rollPose, type RollMotion } from './blockPose';
 import { dropOffset, easeInQuad, easeOutBack, squash } from './motion';
+import { playSound, vary } from '../audio/audio';
 import { burst } from './Particles';
 import { SkinLook } from './SkinLook';
 import { skinById } from './skins';
@@ -141,6 +142,7 @@ export function Block() {
       if (drop === 0 && timeline.landedAt < timeline.dropAt) {
         timeline.landedAt = now; // the drop-in just touched down
         landingDust(state.session.state.block);
+        playSound('land');
       }
       return;
     }
@@ -160,6 +162,10 @@ export function Block() {
     node.scale.setScalar(1);
 
     const after = Math.max(0, current.elapsed - rollDuration);
+    if (after > 0 && outcome === 'fell' && !current.sparked) {
+      current.sparked = true;
+      playSound('fall');
+    }
     if (after > 0 && outcome === 'fell') {
       // keep tipping over the edge while dropping
       rollPose(start.current, current.motion, 1 + after * 2.2, pose.current);
@@ -173,6 +179,7 @@ export function Block() {
       // ride the platform to the other end of its track
       if (timeline.carry.eventId !== current.event.id) {
         timeline.carry = { eventId: current.event.id, at: now - after, seconds: afterDuration };
+        playSound('platform');
       }
       const t = smoothStep(Math.min(1, after / afterDuration));
       restPose(current.landed, pose.current);
@@ -186,6 +193,7 @@ export function Block() {
     } else if (after > 0 && current.teleported) {
       if (!current.sparked) {
         current.sparked = true;
+        playSound('teleport');
         teleportSparks(current.landed);
         teleportSparks(current.event.to.block);
       }
@@ -215,6 +223,7 @@ export function Block() {
       if (outcome === 'moved') {
         timeline.landedAt = now;
         landingDust(current.event.to.block);
+        playSound('roll', { rate: vary() });
       }
       state.rollAnimated(current.event.id);
     }

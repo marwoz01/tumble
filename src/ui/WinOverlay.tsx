@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LEVELS } from '../levels';
+import { playSound } from '../audio/audio';
 import { feedback } from '../store/feedback';
 import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
@@ -71,6 +72,7 @@ function useCoinShower(visible: boolean, reward: number, wallet: number) {
       setTimeout(() => {
         setLanded((prev) => ({ batch: coins, count: prev.batch === coins ? prev.count + 1 : 1 }));
         feedback().roll();
+        playSound('coinTick', { rate: 1 + i * 0.06 });
       }, COINS_DELAY_MS + i * COIN_STAGGER_MS + COIN_FLIGHT_MS),
     );
     animation.start();

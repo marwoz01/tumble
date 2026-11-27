@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { playSound } from '../audio/audio';
 import { SkinPreview } from '../scene/SkinPreview';
 import { isSkinOwned, skinById, skinForCode, visibleSkins, type Skin } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
@@ -53,6 +54,7 @@ function useSecretCode(onUnlock: (skin: Skin) => void) {
     unlockSecret(skin.id);
     setSkin(skin.id);
     onUnlock(skin);
+    playSound('gift');
     setMessage({ text: STRINGS.codeUnlocked(skin.name), ok: true });
     setCode('');
     setOpen(false);
@@ -81,7 +83,7 @@ export function SkinsScreen() {
   if (!previewOwned) {
     action =
       wallet >= preview.cost ? (
-        <Button label={STRINGS.buy(preview.cost)} variant="primary" onPress={() => buySkin(preview.id, preview.cost)} />
+        <Button label={STRINGS.buy(preview.cost)} variant="primary" onPress={() => buySkin(preview.id, preview.cost) && playSound('purchase')} />
       ) : (
         <Button label={STRINGS.tooExpensive(preview.cost - wallet)} disabled onPress={() => undefined} />
       );

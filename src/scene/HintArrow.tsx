@@ -3,6 +3,7 @@ import type { Group } from 'three';
 
 import { occupiedCells } from '../game/block';
 import type { Direction } from '../game/types';
+import { playSound } from '../audio/audio';
 import { useGameStore } from '../store/gameStore';
 import { popScale } from './motion';
 import { useFrame } from './r3f';
@@ -36,6 +37,7 @@ export function HintArrow() {
       shownFor.current = 0;
       return;
     }
+    if (shownFor.current === 0) playSound('hint');
     shownFor.current += Math.min(delta, 1 / 20);
     const cells = occupiedCells(session.state.block);
     const xs = cells.map((c) => c.x);

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 
 import { selectShownState, useGameStore } from '../store/gameStore';
 import { introDuration } from './motion';
+import { playSound, vary } from '../audio/audio';
 import { burst, clearParticles } from './Particles';
 import { useFrame } from './r3f';
 import { COLORS } from './theme';
@@ -59,6 +60,7 @@ export function Director() {
     eachBit(shown.coins & ~last.coins, (i) => {
       const coin = level.coins[i];
       if (!coin) return;
+      playSound('coin', { rate: vary(0.04) });
       burst({
         x: coin.x, y: 0.6, z: coin.z, count: 16, colors: [COLORS.coin, '#fff2b0'],
         speed: [1.2, 2.6], lift: [1.5, 3.5], size: [0.05, 0.09], life: 0.6, gravity: 6,
@@ -67,12 +69,14 @@ export function Director() {
     eachBit(shown.broken & ~last.broken, (i) => {
       const cell = level.crumbles[i];
       if (!cell) return;
+      playSound('crumble', { rate: vary() });
       burst({
         x: cell.x, y: -0.05, z: cell.z, count: 12, colors: [COLORS.crumble, COLORS.crumbleDark, '#e4d8c3'],
         speed: [0.4, 1.4], lift: [0.5, 1.8], size: [0.05, 0.11], life: 0.7, gravity: 9, spread: 0.6,
       });
     });
     if (shown.switched !== last.switched) {
+      playSound('switch');
       for (const cell of level.buttons) {
         burst({
           x: cell.x, y: 0.1, z: cell.z, count: 10, colors: [COLORS.switch, COLORS.switchLight, '#ffffff'],
@@ -88,6 +92,7 @@ export function Director() {
     }
     if (store.winVisible && !last.win) {
       timeline.winAt = now;
+      playSound('win');
       const { x, z } = level.goal;
       burst({
         x, y: 0.2, z, count: 90, colors: CONFETTI, flat: true,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
+import { playSound } from '../audio/audio';
 import { feedback } from '../store/feedback';
 import { useProgressStore } from '../store/progressStore';
 import { DAILY_GIFTS, dayNumber, giftStatus, type Reward } from '../store/rewards';
@@ -83,6 +84,7 @@ export function DailyGift({ onClose }: { onClose: () => void }) {
     const reward = claimDailyGift(today);
     if (!reward) return;
     setClaimedNow(reward);
+    playSound('gift');
     feedback().win();
   };
 
