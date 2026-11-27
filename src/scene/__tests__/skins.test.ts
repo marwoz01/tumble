@@ -1,4 +1,4 @@
-import { SKINS, codeHash, isSkinUnlocked, skinById, skinForCode, visibleSkins } from '../skins';
+import { SKINS, codeHash, isSkinOwned, skinById, skinForCode, visibleSkins } from '../skins';
 
 describe('skins', () => {
   it('have unique ids, the first is free and costs only go up', () => {
@@ -11,10 +11,17 @@ describe('skins', () => {
     });
   });
 
-  it('unlock with enough stars', () => {
-    const ocean = skinById('ocean');
-    expect(isSkinUnlocked(ocean, ocean.cost - 1)).toBe(false);
-    expect(isSkinUnlocked(ocean, ocean.cost)).toBe(true);
+  it('free skins are always owned, the others once bought', () => {
+    expect(isSkinOwned(skinById('classic'), [])).toBe(true);
+    expect(isSkinOwned(skinById('neon'), [])).toBe(false);
+    expect(isSkinOwned(skinById('neon'), ['neon'])).toBe(true);
+  });
+
+  it('every skin has a name and a swatch', () => {
+    for (const skin of SKINS) {
+      expect(skin.swatch.length).toBeGreaterThan(0);
+      expect(skin.name.length).toBeGreaterThan(0);
+    }
   });
 
   it('falls back to the classic skin for unknown ids', () => {
@@ -39,8 +46,8 @@ describe('skins', () => {
       const leopard = skinById('leopard');
       expect(visibleSkins([]).map((s) => s.id)).not.toContain('leopard');
       expect(visibleSkins(['leopard']).map((s) => s.id)).toContain('leopard');
-      expect(isSkinUnlocked(leopard, 999, [])).toBe(false);
-      expect(isSkinUnlocked(leopard, 0, ['leopard'])).toBe(true);
+      expect(isSkinOwned(leopard, [])).toBe(false);
+      expect(isSkinOwned(leopard, ['leopard'])).toBe(true);
     });
   });
 });

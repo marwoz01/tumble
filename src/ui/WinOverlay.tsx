@@ -1,14 +1,90 @@
-import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LEVELS } from '../levels';
+import { feedback } from '../store/feedback';
 import { useGameStore } from '../store/gameStore';
+import { useProgressStore } from '../store/progressStore';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
+import { CoinIcon, WalletPill } from './Wallet';
 
 /** Let the confetti fly for a moment before the card covers the board. */
 const CARD_DELAY_MS = 550;
+/** The coins leave the card once it has filled in. */
+const COINS_DELAY_MS = CARD_DELAY_MS + 700;
+const COIN_FLIGHT_MS = 650;
+const COIN_STAGGER_MS = 70;
+const COIN_SIZE = 26;
+const PILL_HEIGHT = 34;
+
+interface FlyingCoin {
+  readonly progress: Animated.Value;
+  /** Sideways swing at the top of the arc, so the coins fan out. */
+  readonly swing: number;
+  readonly lift: number;
+}
+
+function coinCount(amount: number): number {
+  return Math.min(12, Math.max(3, Math.round(amount / 3)));
+}
+
+/**
+ * Coins burst out of the card and fly into the wallet in the corner; the wallet counts up as each one lands.
+ * Returns the amount the wallet should show right now.
+ */
+function useCoinShower(visible: boolean, reward: number, wallet: number) {
+  // A fresh set of coins for every win; the fan-out is fixed per coin so renders stay pure.
+  const coins = useMemo<FlyingCoin[]>(
+    () =>
+      visible && reward > 0
+        ? Array.from({ length: coinCount(reward) }, (_, i) => ({
+            progress: new Animated.Value(0),
+            swing: (((i * 7) % 11) - 5) * 30,
+            lift: 60 + ((i * 5) % 7) * 12,
+          }))
+        : [],
+    [visible, reward],
+  );
+  /** Landed coins of the current set (counted per set, so a new win starts from zero). */
+  const [landed, setLanded] = useState<{ batch: readonly FlyingCoin[] | null; count: number }>({ batch: null, count: 0 });
+
+  useEffect(() => {
+    if (coins.length === 0) return;
+    const animation = Animated.parallel(
+      coins.map((coin, i) =>
+        Animated.sequence([
+          Animated.delay(COINS_DELAY_MS + i * COIN_STAGGER_MS),
+          Animated.timing(coin.progress, {
+            toValue: 1,
+            duration: COIN_FLIGHT_MS,
+            easing: Easing.inOut(Easing.cubic),
+            useNativeDriver: true,
+          }),
+        ]),
+      ),
+    );
+    // Count the landings with timers (native-driven animations do not report each coin's end).
+    const timers = coins.map((_, i) =>
+      setTimeout(() => {
+        setLanded((prev) => ({ batch: coins, count: prev.batch === coins ? prev.count + 1 : 1 }));
+        feedback().roll();
+      }, COINS_DELAY_MS + i * COIN_STAGGER_MS + COIN_FLIGHT_MS),
+    );
+    animation.start();
+    return () => {
+      animation.stop();
+      timers.forEach(clearTimeout);
+    };
+  }, [coins]);
+
+  const count = coins.length;
+  const arrived = landed.batch === coins ? landed.count : 0;
+  const shown = count === 0 ? wallet : wallet - reward + Math.round((reward * arrived) / count);
+  return { coins, shown };
+}
 
 export function WinOverlay() {
   const visible = useGameStore((s) => s.winVisible);
@@ -18,16 +94,22 @@ export function WinOverlay() {
   const openLevel = useGameStore((s) => s.openLevel);
   const restart = useGameStore((s) => s.restart);
   const showLevels = useGameStore((s) => s.showLevels);
-  const hintEarned = useGameStore((s) => s.hintEarned);
+  const reward = useGameStore((s) => s.lastReward);
+  const wallet = useProgressStore((s) => s.wallet);
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const [pillWidth, setPillWidth] = useState(90);
 
-  const backdrop = useState(() => new Animated.Value(0))[0];
-  const card = useState(() => new Animated.Value(0))[0];
-  const title = useState(() => new Animated.Value(0))[0];
-  const badge = useState(() => new Animated.Value(0))[0];
-  const actions = useState(() => new Animated.Value(0))[0];
+  const [backdrop] = useState(() => new Animated.Value(0));
+  const [card] = useState(() => new Animated.Value(0));
+  const [title] = useState(() => new Animated.Value(0));
+  const [badge] = useState(() => new Animated.Value(0));
+  const [payout] = useState(() => new Animated.Value(0));
+  const [actions] = useState(() => new Animated.Value(0));
+  const shower = useCoinShower(visible, reward?.coins ?? 0, wallet);
 
   useEffect(() => {
-    const parts = [backdrop, card, title, badge, actions];
+    const parts = [backdrop, card, title, badge, payout, actions];
     if (!visible) {
       parts.forEach((value) => value.setValue(0));
       return;
@@ -42,15 +124,21 @@ export function WinOverlay() {
       after(0, spring(card, 7)),
       after(140, spring(title, 4)),
       after(280, spring(badge, 3)),
-      after(400, spring(actions, 8)),
+      after(420, spring(payout, 4)),
+      after(560, spring(actions, 8)),
     ]);
     animation.start();
     return () => animation.stop();
-  }, [visible, backdrop, card, title, badge, actions]);
+  }, [visible, backdrop, card, title, badge, payout, actions]);
 
   if (!visible) return null;
   const hasNext = levelIndex + 1 < LEVELS.length;
   const perfect = moves <= minMoves;
+  // Flight path: from the middle of the card to the wallet in the top-right corner.
+  const startX = window.width / 2 - COIN_SIZE / 2;
+  const startY = window.height / 2 + 20;
+  const endX = window.width - 16 - pillWidth + 5;
+  const endY = insets.top + 12 + (PILL_HEIGHT - COIN_SIZE) / 2;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -87,12 +175,29 @@ export function WinOverlay() {
             }}
           >
             {perfect ? (
-              <Text style={styles.perfect}>★ {STRINGS.winPerfect}</Text>
+              <View style={styles.ribbon}>
+                <Text style={styles.ribbonText}>★ {STRINGS.winPerfect}</Text>
+              </View>
             ) : (
               <Text style={styles.moves}>{STRINGS.winMoves(moves, minMoves)}</Text>
             )}
-            {hintEarned && <Text style={styles.earned}>{STRINGS.hintEarned}</Text>}
           </Animated.View>
+          {reward && (
+            <Animated.View
+              style={[
+                styles.payout,
+                { opacity: payout, transform: [{ scale: payout.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] },
+              ]}
+            >
+              {reward.coins > 0 && (
+                <View style={styles.payoutRow}>
+                  <CoinIcon size={30} />
+                  <Text style={styles.payoutCoins}>+{reward.coins}</Text>
+                </View>
+              )}
+              {reward.hints > 0 && <Text style={styles.earned}>{STRINGS.hintEarned}</Text>}
+            </Animated.View>
+          )}
           <Animated.View
             style={[
               styles.actions,
@@ -111,6 +216,40 @@ export function WinOverlay() {
           </Animated.View>
         </Animated.View>
       </View>
+
+      <Animated.View style={[styles.walletSlot, { top: insets.top + 12, opacity: backdrop }]} pointerEvents="none">
+        <WalletPill amount={shower.shown} onLayout={(event) => setPillWidth(event.nativeEvent.layout.width)} />
+      </Animated.View>
+
+      {shower.coins.map((coin, i) => (
+        <Animated.View
+          key={i}
+          pointerEvents="none"
+          style={[
+            styles.flying,
+            {
+              opacity: coin.progress.interpolate({ inputRange: [0, 0.05, 0.92, 1], outputRange: [0, 1, 1, 0] }),
+              transform: [
+                {
+                  translateX: coin.progress.interpolate({
+                    inputRange: [0, 0.35, 1],
+                    outputRange: [startX, startX + coin.swing, endX],
+                  }),
+                },
+                {
+                  translateY: coin.progress.interpolate({
+                    inputRange: [0, 0.35, 1],
+                    outputRange: [startY, startY - coin.lift, endY],
+                  }),
+                },
+                { scale: coin.progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.4, 1.25, 0.8] }) },
+              ],
+            },
+          ]}
+        >
+          <CoinIcon size={COIN_SIZE} />
+        </Animated.View>
+      ))}
     </View>
   );
 }
@@ -140,8 +279,25 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   title: { fontSize: 30, fontWeight: '800', color: UI.ink },
-  perfect: { fontSize: 22, fontWeight: '800', color: UI.coin },
+  ribbon: {
+    backgroundColor: UI.accent,
+    paddingHorizontal: 22,
+    paddingVertical: 8,
+    borderRadius: 10,
+    transform: [{ rotate: '-3deg' }],
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  ribbonText: { fontSize: 22, fontWeight: '900', color: '#fff6d8', letterSpacing: 1 },
   moves: { fontSize: 16, color: UI.muted },
-  earned: { fontSize: 14, fontWeight: '700', color: UI.success, textAlign: 'center', marginTop: 6 },
+  payout: { alignItems: 'center', gap: 4 },
+  payoutRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  payoutCoins: { fontSize: 28, fontWeight: '900', color: UI.coin },
+  earned: { fontSize: 14, fontWeight: '700', color: UI.success, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 12, marginTop: 8 },
+  walletSlot: { position: 'absolute', right: 16 },
+  flying: { position: 'absolute', left: 0, top: 0 },
 });

@@ -28,10 +28,21 @@ export const test = base.extend<{ errors: Error[] }>({
 
 export { expect };
 
-/** Opens the app with the test hook; `query` may open a level directly (`level=3`). */
-export async function openApp(page: Page, query = ''): Promise<void> {
+/**
+ * Opens the app with the test hook; `query` may open a level directly (`level=3`).
+ * On the level list the daily gift pops up first; it is closed unless `keepGift` is set.
+ */
+export async function openApp(page: Page, query = '', options: { keepGift?: boolean } = {}): Promise<void> {
   await page.goto(`/?e2e${query ? `&${query}` : ''}`);
   await page.waitForFunction(() => window.tumble !== undefined);
+  if (!query && !options.keepGift) await closeGift(page);
+}
+
+/** Closes the daily gift pop-up (it appears on the level list while a gift is waiting). */
+export async function closeGift(page: Page): Promise<void> {
+  const close = page.getByRole('button', { name: 'Zamknij' });
+  await close.waitFor({ timeout: 10_000 });
+  await close.click();
 }
 
 /** Waits until the game is on screen and its intro has had time to start. */

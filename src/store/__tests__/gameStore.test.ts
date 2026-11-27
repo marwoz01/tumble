@@ -5,6 +5,7 @@ import { initialState, step } from '../../game/rules';
 import { nextMove } from '../../game/solver';
 import { DIRECTIONS, type Direction, type GameState } from '../../game/types';
 import { countStars, useProgressStore } from '../progressStore';
+import { DAILY_GIFTS, FIRST_WIN_COINS, HINT_PRICE, PERFECT_BONUS_COINS, REPLAY_COINS } from '../rewards';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -158,17 +159,28 @@ describe('gameStore', () => {
       expect(useProgressStore.getState().hints).toBe(before);
     });
 
-    it('the first perfect win earns a hint, later ones do not', () => {
-      const before = useProgressStore.getState().hints;
+    it('the first perfect win pays coins and a hint, a replay only a little', () => {
+      const before = useProgressStore.getState();
       store().move('east');
       store().move('east');
-      expect(store().hintEarned).toBe(true);
-      expect(useProgressStore.getState().hints).toBe(before + 1);
+      expect(store().lastReward).toMatchObject({ coins: FIRST_WIN_COINS + PERFECT_BONUS_COINS, hints: 1 });
+      expect(useProgressStore.getState().hints).toBe(before.hints + 1);
+      expect(useProgressStore.getState().wallet).toBe(before.wallet + FIRST_WIN_COINS + PERFECT_BONUS_COINS);
       store().openLevel(0);
       store().move('east');
       store().move('east');
-      expect(store().hintEarned).toBe(false);
-      expect(useProgressStore.getState().hints).toBe(before + 1);
+      expect(store().lastReward).toMatchObject({ coins: REPLAY_COINS, hints: 0 });
+    });
+
+    it('without hints left, a hint is bought with coins', () => {
+      while (useProgressStore.getState().spendHint()) {
+        // use them all up
+      }
+      useProgressStore.setState({ wallet: HINT_PRICE + 5 });
+      store().requestHint();
+      expect(store().hint).toEqual({ kind: 'move', direction: 'east' });
+      expect(useProgressStore.getState().wallet).toBe(5);
+      expect(useProgressStore.getState().hints).toBe(0);
     });
   });
 
@@ -181,19 +193,33 @@ describe('gameStore', () => {
       expect(countStars(LEVELS, useProgressStore.getState().completed)).toBe(1);
     });
 
-    it('a later perfect run still earns its hint once', () => {
+    it('a later perfect run still earns its bonus once', () => {
       const [first] = LEVELS;
       if (!first) throw new Error('levels missing');
-      expect(useProgressStore.getState().recordWin(first.id, first.minMoves + 2, first.minMoves)).toBe(false);
-      expect(useProgressStore.getState().recordWin(first.id, first.minMoves, first.minMoves)).toBe(true);
-      expect(useProgressStore.getState().recordWin(first.id, first.minMoves, first.minMoves)).toBe(false);
+      const win = (moves: number) => useProgressStore.getState().recordWin(first.id, moves, first.minMoves);
+      expect(win(first.minMoves + 2)).toMatchObject({ firstWin: true, firstPerfect: false, hints: 0 });
+      expect(win(first.minMoves)).toMatchObject({ firstWin: false, firstPerfect: true, hints: 1 });
+      expect(win(first.minMoves)).toMatchObject({ firstPerfect: false, coins: REPLAY_COINS });
     });
 
-    it('opens the skins screen and remembers the chosen skin', () => {
+    it('buys skins with coins, only when the wallet allows', () => {
       store().showSkins();
       expect(store().screen).toBe('skins');
-      useProgressStore.getState().setSkin('ocean');
-      expect(useProgressStore.getState().skin).toBe('ocean');
+      useProgressStore.setState({ wallet: 150 });
+      expect(useProgressStore.getState().buySkin('zebra', 200)).toBe(false);
+      expect(useProgressStore.getState().buySkin('mint', 100)).toBe(true);
+      expect(useProgressStore.getState()).toMatchObject({ wallet: 50, skin: 'mint', ownedSkins: ['mint'] });
+      expect(useProgressStore.getState().buySkin('mint', 100)).toBe(true); // already owned: free
+      expect(useProgressStore.getState().wallet).toBe(50);
+    });
+
+    it('claims the daily gift once a day', () => {
+      const today = 20_000;
+      const before = useProgressStore.getState().wallet;
+      expect(useProgressStore.getState().claimDailyGift(today)).toEqual(DAILY_GIFTS[0]);
+      expect(useProgressStore.getState().claimDailyGift(today)).toBeNull();
+      expect(useProgressStore.getState().wallet).toBe(before + (DAILY_GIFTS[0]?.coins ?? 0));
+      expect(useProgressStore.getState().claimDailyGift(today + 1)).toEqual(DAILY_GIFTS[1]);
     });
   });
 });

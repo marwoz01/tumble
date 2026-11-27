@@ -5,10 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LEVELS, PACK_SECTIONS } from '../levels';
 import { useGameStore } from '../store/gameStore';
 import { countStars, isUnlocked, useProgressStore } from '../store/progressStore';
+import { dayNumber, giftStatus } from '../store/rewards';
 import { Button } from './Button';
+import { DailyGift } from './DailyGift';
 import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { STRINGS } from './strings';
 import { UI } from './theme';
+import { WalletPill } from './Wallet';
 
 /** Slides and fades in after `delay` ms. */
 function Appear({ delay, children }: { delay: number; children: ReactNode }) {
@@ -39,65 +42,84 @@ function Appear({ delay, children }: { delay: number; children: ReactNode }) {
   );
 }
 
+/** The daily gift pops up by itself only once per app start. */
+let giftOfferedThisRun = false;
+
 export function LevelSelectScreen() {
   const insets = useSafeAreaInsets();
   const completed = useProgressStore((s) => s.completed);
   const openLevel = useGameStore((s) => s.openLevel);
   const showSkins = useGameStore((s) => s.showSkins);
+  const wallet = useProgressStore((s) => s.wallet);
+  const gift = useProgressStore((s) => s.gift);
   const stars = countStars(LEVELS, completed);
+  const giftReady = giftStatus(gift, dayNumber(new Date())).available;
+  // Offer the gift once per app start, when there is one to claim.
+  const [giftOpen, setGiftOpen] = useState(() => giftReady && !giftOfferedThisRun);
+  useEffect(() => {
+    if (giftOpen) giftOfferedThisRun = true;
+  }, [giftOpen]);
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 }]}
-    >
-      <Appear delay={0}>
-        <Text style={styles.title}>{STRINGS.appTitle}</Text>
-      </Appear>
-      <Appear delay={60}>
-        <View style={styles.bar}>
-          <Text style={styles.stars}>{STRINGS.stars(stars)}</Text>
-          <Button label={STRINGS.skins} onPress={showSkins} />
-        </View>
-      </Appear>
-      {PACK_SECTIONS.map((pack, packIndex) => (
-        <View key={pack.id} style={styles.pack}>
-          <Appear delay={80 + packIndex * 120}>
-            <Text style={styles.packName}>{pack.name}</Text>
-          </Appear>
-          <View style={styles.grid}>
-            {pack.levelIndices.map((index) => {
-              const level = LEVELS[index];
-              if (!level) return null;
-              const unlocked = UNLOCK_ALL_LEVELS || isUnlocked(LEVELS, completed, index);
-              const progress = completed[level.id];
-              const perfect = progress !== undefined && progress.bestMoves <= level.minMoves;
-              return (
-                <Appear key={level.id} delay={120 + index * 35}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={STRINGS.level(index + 1)}
-                    accessibilityState={{ disabled: !unlocked }}
-                    disabled={!unlocked}
-                    onPress={() => openLevel(index)}
-                    style={({ pressed }) => [
-                      styles.tile,
-                      !unlocked && styles.tileLocked,
-                      progress && styles.tileDone,
-                      perfect && styles.tilePerfect,
-                      pressed && styles.pressed,
-                    ]}
-                  >
-                    <Text style={[styles.number, !unlocked && styles.lockedText]}>{index + 1}</Text>
-                    {progress && <Text style={[styles.mark, perfect && styles.markPerfect]}>{perfect ? '★' : '✓'}</Text>}
-                  </Pressable>
-                </Appear>
-              );
-            })}
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 }]}
+      >
+        <Appear delay={0}>
+          <Text style={styles.title}>{STRINGS.appTitle}</Text>
+        </Appear>
+        <Appear delay={60}>
+          <View style={styles.bar}>
+            <Text style={styles.stars}>{STRINGS.stars(stars)}</Text>
+            <WalletPill amount={wallet} />
+            <View>
+              <Button label="🎁" onPress={() => setGiftOpen(true)} />
+              {giftReady && <View style={styles.giftDot} pointerEvents="none" />}
+            </View>
+            <Button label={STRINGS.skins} onPress={showSkins} />
           </View>
-        </View>
-      ))}
-    </ScrollView>
+        </Appear>
+        {PACK_SECTIONS.map((pack, packIndex) => (
+          <View key={pack.id} style={styles.pack}>
+            <Appear delay={80 + packIndex * 120}>
+              <Text style={styles.packName}>{pack.name}</Text>
+            </Appear>
+            <View style={styles.grid}>
+              {pack.levelIndices.map((index) => {
+                const level = LEVELS[index];
+                if (!level) return null;
+                const unlocked = UNLOCK_ALL_LEVELS || isUnlocked(LEVELS, completed, index);
+                const progress = completed[level.id];
+                const perfect = progress !== undefined && progress.bestMoves <= level.minMoves;
+                return (
+                  <Appear key={level.id} delay={120 + index * 35}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={STRINGS.level(index + 1)}
+                      accessibilityState={{ disabled: !unlocked }}
+                      disabled={!unlocked}
+                      onPress={() => openLevel(index)}
+                      style={({ pressed }) => [
+                        styles.tile,
+                        !unlocked && styles.tileLocked,
+                        progress && styles.tileDone,
+                        perfect && styles.tilePerfect,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={[styles.number, !unlocked && styles.lockedText]}>{index + 1}</Text>
+                      {progress && <Text style={[styles.mark, perfect && styles.markPerfect]}>{perfect ? '★' : '✓'}</Text>}
+                    </Pressable>
+                  </Appear>
+                );
+              })}
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+      {giftOpen && <DailyGift onClose={() => setGiftOpen(false)} />}
+    </View>
   );
 }
 
@@ -105,7 +127,18 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: UI.background },
   content: { paddingHorizontal: 20, alignItems: 'center' },
   title: { fontSize: 48, fontWeight: '800', color: UI.accent, letterSpacing: 1, marginBottom: 8 },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4, flexWrap: 'wrap', justifyContent: 'center' },
+  giftDot: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: UI.accent,
+    borderWidth: 2,
+    borderColor: UI.background,
+  },
   stars: { fontSize: 20, fontWeight: '800', color: UI.coin },
   pack: { width: '100%', maxWidth: 420, marginTop: 20 },
   packName: { fontSize: 17, fontWeight: '700', color: UI.ink, marginBottom: 12, marginLeft: 4 },

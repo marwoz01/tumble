@@ -6,6 +6,7 @@ import type { BlockState, Direction, GameState, StepOutcome } from '../game/type
 import { LEVELS } from '../levels';
 import { feedback } from './feedback';
 import { useProgressStore } from './progressStore';
+import type { WinReward } from './rewards';
 
 /** One roll for the scene to animate. The logical state has already changed when it is queued. */
 export interface RollEvent {
@@ -58,13 +59,13 @@ interface GameStoreState {
   readonly nextEventId: number;
   /** Cleared by the next move or restart. */
   readonly hint: Hint | null;
-  /** The last win earned a hint (first perfect run of the level). */
-  readonly hintEarned: boolean;
+  /** What the last win paid (shown on the win card). */
+  readonly lastReward: WinReward | null;
 
   readonly openLevel: (index: number) => void;
   readonly showLevels: () => void;
   readonly showSkins: () => void;
-  /** Shows the next good move (costs a hint), or that the level must be restarted (free). */
+  /** Shows the next good move (costs a hint, or coins when out of hints), or that the level must be restarted (free). */
   readonly requestHint: () => void;
   readonly move: (direction: Direction) => void;
   readonly restart: () => void;
@@ -88,7 +89,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
   winVisible: false,
   nextEventId: 1,
   hint: null,
-  hintEarned: false,
+  lastReward: null,
 
   openLevel: (index) =>
     set((state) => ({
@@ -100,7 +101,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       introSerial: state.introSerial + 1,
       winVisible: false,
       hint: null,
-  hintEarned: false,
+  lastReward: null,
     })),
 
   showLevels: () => set({ screen: 'levels', queue: [], winVisible: false, hint: null }),
@@ -114,7 +115,9 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       set({ hint: { kind: 'stuck' } });
       return;
     }
-    if (!useProgressStore.getState().spendHint()) return;
+    const progress = useProgressStore.getState();
+    // Out of hints: buy one with wallet coins if possible.
+    if (!progress.spendHint() && !(progress.buyHint() && useProgressStore.getState().spendHint())) return;
     set({ hint: { kind: 'move', direction } });
   },
 
@@ -133,9 +136,9 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       teleported: step.teleported,
       carried: step.carried,
     };
-    const hintEarned =
-      outcome === 'won' && useProgressStore.getState().recordWin(session.level.id, session.moves, session.level.minMoves);
-    set({ session, queue: [...state.queue, event], nextEventId: state.nextEventId + 1, hint: null, hintEarned });
+    const lastReward =
+      outcome === 'won' ? useProgressStore.getState().recordWin(session.level.id, session.moves, session.level.minMoves) : null;
+    set({ session, queue: [...state.queue, event], nextEventId: state.nextEventId + 1, hint: null, lastReward });
   },
 
   restart: () =>
@@ -145,7 +148,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       epoch: state.epoch + 1,
       winVisible: false,
       hint: null,
-  hintEarned: false,
+  lastReward: null,
     })),
 
   rollAnimated: (eventId) => {

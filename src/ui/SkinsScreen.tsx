@@ -2,46 +2,32 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LEVELS } from '../levels';
-import { isSkinUnlocked, skinForCode, visibleSkins, type Skin } from '../scene/skins';
+import { SkinPreview } from '../scene/SkinPreview';
+import { isSkinOwned, skinById, skinForCode, visibleSkins, type Skin } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
-import { countStars, useProgressStore } from '../store/progressStore';
+import { useProgressStore } from '../store/progressStore';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
-
-/** Leopard spots for the swatch: [left %, top %, size]. */
-const SPOTS: readonly (readonly [number, number, number])[] = [
-  [10, 6, 9], [52, 14, 7], [28, 30, 10], [64, 40, 8], [8, 52, 8], [40, 58, 9], [70, 72, 7], [20, 80, 9], [50, 86, 6],
-];
+import { WalletPill } from './Wallet';
 
 /** Taps on the title that reveal the code field. */
 const SECRET_TAPS = 5;
 const SECRET_TAP_WINDOW_MS = 2500;
 
-/** A little 2.5D block: front face plus a darker side and a lighter top. */
-function Swatch({ skin, locked }: { skin: Skin; locked: boolean }) {
+/** A flat swatch: the skin's colours as bands on a little block. */
+function Swatch({ skin, dim }: { skin: Skin; dim: boolean }) {
   return (
-    <View style={[styles.swatch, locked && styles.swatchLocked]}>
-      <View style={[styles.swatchTop, { backgroundColor: skin.color }]} />
-      <View style={styles.swatchBody}>
-        <View style={[styles.swatchFront, { backgroundColor: skin.color }]}>
-          {skin.pattern === 'leopard' &&
-            SPOTS.map(([left, top, size]) => (
-              <View
-                key={`${left},${top}`}
-                style={[styles.spot, { left: `${left}%`, top: `${top}%`, width: size, height: size * 0.8 }]}
-              />
-            ))}
-        </View>
-        <View style={[styles.swatchSide, { backgroundColor: skin.color }]} />
-      </View>
+    <View style={[styles.swatch, dim && styles.swatchDim]}>
+      {skin.swatch.map((color, i) => (
+        <View key={`${color}${i}`} style={[styles.band, { backgroundColor: color }]} />
+      ))}
     </View>
   );
 }
 
 /** Hidden code field: tap the title a few times quickly to show it. */
-function useSecretCode() {
+function useSecretCode(onUnlock: (skin: Skin) => void) {
   const unlockSecret = useProgressStore((s) => s.unlockSecret);
   const setSkin = useProgressStore((s) => s.setSkin);
   const taps = useRef<number[]>([]);
@@ -66,6 +52,7 @@ function useSecretCode() {
     }
     unlockSecret(skin.id);
     setSkin(skin.id);
+    onUnlock(skin);
     setMessage({ text: STRINGS.codeUnlocked(skin.name), ok: true });
     setCode('');
     setOpen(false);
@@ -75,13 +62,30 @@ function useSecretCode() {
 
 export function SkinsScreen() {
   const insets = useSafeAreaInsets();
-  const completed = useProgressStore((s) => s.completed);
+  const wallet = useProgressStore((s) => s.wallet);
   const selected = useProgressStore((s) => s.skin);
+  const owned = useProgressStore((s) => s.ownedSkins);
   const setSkin = useProgressStore((s) => s.setSkin);
+  const buySkin = useProgressStore((s) => s.buySkin);
   const showLevels = useGameStore((s) => s.showLevels);
-  const secrets = useProgressStore((s) => s.secrets);
-  const stars = countStars(LEVELS, completed);
-  const secret = useSecretCode();
+  const [previewId, setPreviewId] = useState(selected);
+  const preview = skinById(previewId);
+  const secret = useSecretCode((skin) => setPreviewId(skin.id));
+
+  const previewOwned = isSkinOwned(preview, owned);
+  const wearing = preview.id === selected;
+  let action = (
+    <Button label={STRINGS.wearing} disabled onPress={() => undefined} />
+  );
+  if (previewOwned && !wearing) action = <Button label={STRINGS.wear} variant="primary" onPress={() => setSkin(preview.id)} />;
+  if (!previewOwned) {
+    action =
+      wallet >= preview.cost ? (
+        <Button label={STRINGS.buy(preview.cost)} variant="primary" onPress={() => buySkin(preview.id, preview.cost)} />
+      ) : (
+        <Button label={STRINGS.tooExpensive(preview.cost - wallet)} disabled onPress={() => undefined} />
+      );
+  }
 
   return (
     <View style={styles.screen}>
@@ -90,7 +94,7 @@ export function SkinsScreen() {
         <Pressable style={styles.titleBox} onPress={secret.tapTitle} accessibilityRole="header">
           <Text style={styles.title}>{STRINGS.skins}</Text>
         </Pressable>
-        <Text style={styles.stars}>{STRINGS.stars(stars)}</Text>
+        <WalletPill amount={wallet} />
       </View>
       {secret.open && (
         <View style={styles.codeRow}>
@@ -112,24 +116,37 @@ export function SkinsScreen() {
       {secret.message && (
         <Text style={[styles.codeMessage, secret.message.ok && styles.codeMessageOk]}>{secret.message.text}</Text>
       )}
+
+      <SkinPreview skin={preview} />
+      <View style={styles.previewBar}>
+        <Text style={styles.previewName} testID="preview-name">
+          {preview.name}
+        </Text>
+        {action}
+      </View>
+
       <ScrollView contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + 24 }]}>
-        {visibleSkins(secrets).map((skin) => {
-          const unlocked = isSkinUnlocked(skin, stars, secrets);
+        {visibleSkins(owned).map((skin) => {
+          const has = isSkinOwned(skin, owned);
           const active = skin.id === selected;
           return (
             <Pressable
               key={skin.id}
               accessibilityRole="button"
               accessibilityLabel={skin.name}
-              accessibilityState={{ disabled: !unlocked, selected: active }}
-              disabled={!unlocked}
-              onPress={() => setSkin(skin.id)}
-              style={({ pressed }) => [styles.card, active && styles.cardActive, pressed && styles.pressed]}
+              onPress={() => setPreviewId(skin.id)}
+              style={({ pressed }) => [
+                styles.card,
+                skin.id === preview.id && styles.cardPreviewed,
+                pressed && styles.pressed,
+              ]}
             >
-              <Swatch skin={skin} locked={!unlocked} />
-              <Text style={[styles.name, !unlocked && styles.lockedText]}>{skin.name}</Text>
+              <Swatch skin={skin} dim={!has} />
+              <Text style={[styles.name, !has && styles.lockedText]} numberOfLines={1}>
+                {skin.name}
+              </Text>
               <Text style={[styles.cost, active && styles.costActive]}>
-                {active ? '✓' : unlocked ? ' ' : STRINGS.skinCost(skin.cost)}
+                {active ? '✓' : has ? ' ' : STRINGS.skinCost(skin.cost)}
               </Text>
             </Pressable>
           );
@@ -141,7 +158,7 @@ export function SkinsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: UI.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
   titleBox: { flex: 1 },
   title: { textAlign: 'center', fontSize: 22, fontWeight: '800', color: UI.ink },
   codeRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingBottom: 8, alignItems: 'center' },
@@ -160,36 +177,40 @@ const styles = StyleSheet.create({
   },
   codeMessage: { textAlign: 'center', fontSize: 15, fontWeight: '700', color: UI.accent, paddingBottom: 8 },
   codeMessageOk: { color: UI.success },
-  stars: { minWidth: 72, textAlign: 'right', fontSize: 18, fontWeight: '800', color: UI.coin },
+  previewBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    gap: 12,
+  },
+  previewName: { fontSize: 22, fontWeight: '800', color: UI.ink, flexShrink: 1 },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingTop: 8,
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingTop: 4,
   },
   card: {
-    width: 150,
+    width: 100,
     alignItems: 'center',
-    paddingVertical: 16,
+    paddingVertical: 12,
     borderRadius: UI.radius,
     backgroundColor: UI.card,
     borderWidth: 2,
     borderColor: 'transparent',
-    gap: 6,
+    gap: 4,
   },
-  cardActive: { borderColor: UI.accent },
+  cardPreviewed: { borderColor: UI.accent },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
-  swatch: { width: 56, height: 92, marginBottom: 4 },
-  swatchLocked: { opacity: 0.25 },
-  swatchTop: { height: 14, marginLeft: 8, borderTopLeftRadius: 3, borderTopRightRadius: 3, opacity: 0.75 },
-  swatchBody: { flex: 1, flexDirection: 'row' },
-  swatchFront: { flex: 3, borderBottomLeftRadius: 3, overflow: 'hidden' },
-  spot: { position: 'absolute', borderRadius: 6, borderWidth: 2, borderColor: '#2e1e14', backgroundColor: '#c4802c' },
-  swatchSide: { flex: 1, opacity: 0.55, borderBottomRightRadius: 3 },
-  name: { fontSize: 15, fontWeight: '700', color: UI.ink },
+  swatch: { width: 36, height: 60, borderRadius: 6, overflow: 'hidden', flexDirection: 'row', marginBottom: 4 },
+  swatchDim: { opacity: 0.35 },
+  band: { flex: 1 },
+  name: { fontSize: 13, fontWeight: '700', color: UI.ink },
   lockedText: { color: UI.muted },
-  cost: { fontSize: 14, fontWeight: '700', color: UI.coin },
+  cost: { fontSize: 13, fontWeight: '700', color: UI.coin },
   costActive: { color: UI.accent },
 });

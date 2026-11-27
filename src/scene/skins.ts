@@ -1,47 +1,103 @@
+import type { PatternId } from './patterns';
+
 /**
- * Block skins. Plain data (no three), so the UI can show swatches too.
- * `cost` is the number of stars (levels finished in the minimum number of moves) that unlocks it.
- * Secret skins are hidden until their code is entered; only a hash of the code is stored here.
+ * Block skins. Plain data (three is only needed for patterns, painted on demand in patterns.ts).
+ * `cost` is in wallet coins. Secret skins are hidden until their code is entered; only a hash of the code is stored.
  */
+export type SkinParticles = 'embers' | 'bubbles' | 'sparkles' | 'glints';
+
 export interface Skin {
   readonly id: string;
   readonly name: string;
   readonly cost: number;
+  /** Base colour (plain skins) or the swatch colour (patterned ones). */
   readonly color: string;
   readonly metalness: number;
   readonly roughness: number;
-  /** A painted pattern instead of a plain colour. */
-  readonly pattern?: 'leopard';
+  readonly pattern?: PatternId;
+  /** Pattern repeats per block unit; bigger = finer pattern. */
+  readonly scale?: number;
+  /** Glow: emissive tint and strength (the pattern's emissive map decides where it glows). */
+  readonly emissive?: string;
+  readonly emissiveIntensity?: number;
+  /** Glow breathing speed (radians per second); 0 = steady. */
+  readonly pulse?: number;
+  /** Texture drift in repeats per second (water ripples, rising flames). */
+  readonly flow?: readonly [number, number];
+  readonly opacity?: number;
+  /** A small light that travels with the block and tints the board. */
+  readonly light?: string;
+  readonly particles?: SkinParticles;
+  /** Colour cycles through the rainbow. */
+  readonly rainbow?: boolean;
+  /** Colours for the flat swatch on the skins screen. */
+  readonly swatch: readonly string[];
   /** Hash (`codeHash`) of the code that unlocks this hidden skin. */
   readonly secretCode?: number;
 }
 
 export const SKINS: readonly Skin[] = [
-  { id: 'classic', name: 'Klasyczny', cost: 0, color: '#d4573c', metalness: 0.05, roughness: 0.55 },
-  { id: 'ocean', name: 'Morski', cost: 3, color: '#2f7fb5', metalness: 0.05, roughness: 0.5 },
-  { id: 'mint', name: 'Miętowy', cost: 6, color: '#3fae8c', metalness: 0.05, roughness: 0.5 },
-  { id: 'plum', name: 'Śliwkowy', cost: 10, color: '#7d4b9e', metalness: 0.1, roughness: 0.45 },
-  { id: 'night', name: 'Nocny', cost: 15, color: '#33384a', metalness: 0.3, roughness: 0.4 },
-  { id: 'snow', name: 'Śnieżny', cost: 22, color: '#f2efe8', metalness: 0, roughness: 0.7 },
-  { id: 'gold', name: 'Złoty', cost: 30, color: '#e1a92a', metalness: 0.75, roughness: 0.25 },
-  { id: 'rosegold', name: 'Różowe złoto', cost: 40, color: '#d99a8c', metalness: 0.75, roughness: 0.3 },
+  { id: 'classic', name: 'Klasyczny', cost: 0, color: '#d4573c', metalness: 0.05, roughness: 0.55, swatch: ['#d4573c'] },
+  { id: 'mint', name: 'Miętowy', cost: 100, color: '#3fae8c', metalness: 0.05, roughness: 0.5, swatch: ['#3fae8c'] },
   {
-    id: 'leopard',
-    name: 'Panterka',
-    cost: 0,
-    color: '#d9a441',
-    metalness: 0,
-    roughness: 0.8,
-    pattern: 'leopard',
-    secretCode: 546366055,
+    id: 'zebra', name: 'Zebra', cost: 200, color: '#f4f1ea', metalness: 0, roughness: 0.75,
+    pattern: 'zebra', scale: 0.6, swatch: ['#f4f1ea', '#1a181a'],
+  },
+  {
+    id: 'marble', name: 'Marmur', cost: 300, color: '#eeebe5', metalness: 0.1, roughness: 0.2,
+    pattern: 'marble', scale: 0.5, particles: 'glints', swatch: ['#eeebe5', '#7a7f8c'],
+  },
+  {
+    id: 'neon', name: 'Neon', cost: 450, color: '#0c0e1e', metalness: 0.3, roughness: 0.25,
+    pattern: 'neon', scale: 1, emissive: '#ffffff', emissiveIntensity: 2.2, pulse: 3, light: '#46fff0',
+    swatch: ['#0c0e1e', '#46fff0'],
+  },
+  {
+    id: 'water', name: 'Wodny', cost: 600, color: '#2896d7', metalness: 0.1, roughness: 0.08,
+    pattern: 'water', scale: 0.55, flow: [0.06, 0.1], opacity: 0.82, particles: 'bubbles',
+    swatch: ['#1c5aa0', '#2896d7', '#d7f5ff'],
+  },
+  {
+    id: 'fire', name: 'Ognisty', cost: 800, color: '#eb5a0a', metalness: 0, roughness: 0.6,
+    pattern: 'fire', scale: 0.6, emissive: '#ffffff', emissiveIntensity: 1.6, pulse: 9, flow: [0.02, 0.45],
+    light: '#ff7a1a', particles: 'embers', swatch: ['#8c1406', '#eb500a', '#ffaa1e', '#fff096'],
+  },
+  {
+    id: 'galaxy', name: 'Kosmiczny', cost: 1050, color: '#28145a', metalness: 0.2, roughness: 0.35,
+    pattern: 'galaxy', scale: 0.55, emissive: '#ffffff', emissiveIntensity: 1.4, pulse: 2, flow: [0.015, 0.01],
+    particles: 'sparkles', swatch: ['#080618', '#28145a', '#8232a0', '#ffffff'],
+  },
+  {
+    id: 'glow', name: 'Świecący', cost: 1350, color: '#6ee63c', metalness: 0, roughness: 0.4,
+    pattern: 'glow', scale: 0.55, emissive: '#ffffff', emissiveIntensity: 1.5, pulse: 2.5, light: '#7dff4a',
+    swatch: ['#143214', '#6ee63c', '#e6ffaa'],
+  },
+  {
+    id: 'gold', name: 'Złoty', cost: 1700, color: '#e1a92a', metalness: 0.85, roughness: 0.2,
+    particles: 'glints', swatch: ['#e1a92a', '#fff0b0'],
+  },
+  {
+    id: 'rainbow', name: 'Tęczowy', cost: 2100, color: '#ff4f6d', metalness: 0.1, roughness: 0.35,
+    emissiveIntensity: 0.25, rainbow: true, particles: 'sparkles',
+    swatch: ['#ff4f6d', '#ffb23f', '#ffe14d', '#4fd97b', '#4fa8ff', '#9b6bff'],
+  },
+  {
+    id: 'leopard', name: 'Panterka', cost: 0, color: '#d9a441', metalness: 0, roughness: 0.8,
+    pattern: 'leopard', scale: 0.45, secretCode: 546366055, swatch: ['#d9a441', '#2e1e14'],
   },
 ];
+
+const FALLBACK: Skin = { id: 'classic', name: 'Klasyczny', cost: 0, color: '#d4573c', metalness: 0.05, roughness: 0.55, swatch: ['#d4573c'] };
+
+export function skinById(id: string): Skin {
+  return SKINS.find((skin) => skin.id === id) ?? FALLBACK;
+}
 
 /** Uppercase letters and digits only, Polish letters without accents: "panterka", "Pan-Terka" and "PANTERKA" match. */
 export function normalizeCode(input: string): string {
   return input
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[̀-ͯ]/g, '')
     .replace(/[łŁ]/g, 'L')
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '');
@@ -69,13 +125,7 @@ export function visibleSkins(secretsFound: readonly string[]): Skin[] {
   return SKINS.filter((skin) => skin.secretCode === undefined || secretsFound.includes(skin.id));
 }
 
-const FALLBACK: Skin = { id: 'classic', name: 'Klasyczny', cost: 0, color: '#d4573c', metalness: 0.05, roughness: 0.55 };
-
-export function skinById(id: string): Skin {
-  return SKINS.find((skin) => skin.id === id) ?? FALLBACK;
-}
-
-export function isSkinUnlocked(skin: Skin, stars: number, secretsFound: readonly string[] = []): boolean {
-  if (skin.secretCode !== undefined) return secretsFound.includes(skin.id);
-  return stars >= skin.cost;
+/** Free skins, bought skins and found secret skins can be worn. */
+export function isSkinOwned(skin: Skin, owned: readonly string[]): boolean {
+  return skin.cost === 0 && skin.secretCode === undefined ? true : owned.includes(skin.id);
 }

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { selectShownState, useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
+import { HINT_PRICE } from '../store/rewards';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -43,6 +44,7 @@ export function Hud() {
   const hint = useGameStore((s) => s.hint);
   const requestHint = useGameStore((s) => s.requestHint);
   const hintsLeft = useProgressStore((s) => s.hints);
+  const wallet = useProgressStore((s) => s.wallet);
   const stuck = hint?.kind === 'stuck';
   const totalCoins = session.level.coins.length;
   const collectedCoins = countBits(shownCoins);
@@ -75,9 +77,9 @@ export function Hud() {
         <View pointerEvents="box-none" style={styles.bottom}>
           <Button label={`↻  ${STRINGS.restart}`} variant={stuck ? 'primary' : 'secondary'} onPress={restart} />
           <Button
-            label={STRINGS.hint(hintsLeft)}
+            label={hintsLeft > 0 ? STRINGS.hint(hintsLeft) : STRINGS.buyHint(HINT_PRICE)}
             onPress={requestHint}
-            disabled={session.status !== 'playing' || (hintsLeft === 0 && hint === null)}
+            disabled={session.status !== 'playing' || (hintsLeft === 0 && wallet < HINT_PRICE && hint === null)}
           />
         </View>
       </View>

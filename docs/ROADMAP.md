@@ -32,13 +32,15 @@ Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadz
 - ✅ Podpowiedź: strzałka przy klocku pokazuje następny ruch najkrótszego rozwiązania. Na start 3, +1 za pierwsze
   przejście poziomu w minimum ruchów; gdy z pozycji nie da się wygrać, gra mówi to za darmo. Później: podpowiedź za reklamę.
 
-## Etap 4 – skórki klocków ✅ (pierwsza wersja)
+## Etap 4 – skórki, monety, prezent dnia ✅
 
-- ✅ 8 skórek (kolor i materiał), ekran „Skórki” z listy poziomów, odblokowanie za gwiazdki (D3).
-
-- Skórki klocka (kolor, materiał, wzór); zmiana w ustawieniach.
-- Waluta do odblokowania: gwiazdki za przejście w minimum ruchów albo monety z poziomów.
-- Paleta sceny jest już w jednym miejscu (`src/scene/theme.ts`), więc skórki planszy też są możliwe.
+- ✅ Portfel monet: za pierwsze przejście poziomu, premia za wynik idealny, drobna kwota za powtórki,
+  monety wylatują z karty wygranej do licznika.
+- ✅ 11 skórek za monety (zebra, marmur, neon, woda, ogień, kosmos, świecący, złoty, tęczowy…):
+  wzory generowane w kodzie, świecenie, płynące tekstury, światło i cząsteczki; podgląd 3D na ekranie skórek.
+- ✅ Tajna skórka „Panterka” na szyfr (5× stuknięcie w tytuł ekranu skórek).
+- ✅ Prezent dnia: 7-dniowa seria (monety i podpowiedzi), przerwa zeruje serię.
+- ✅ Podpowiedź można dokupić za monety, gdy się skończą.
 
 ## Jakość
 
@@ -68,4 +70,4 @@ Wymagania techniczne (dlatego to ostatni etap):
 - ~~D1 – pola otwierane w czasie czy w ruchach?~~ Ustalone: w ruchach.
 - **D2 – życia a spadki.** Spadek jest w tej grze głównym sposobem uczenia się planszy, więc odbieranie życia
   za każdy spadek może frustrować. Do ustalenia przed etapem 5.
-- ~~D3 – waluta skórek~~ Na razie: gwiazdki za przejście w minimum ruchów (do zmiany, jeśli wolisz inaczej).
+- ~~D3 – waluta skórek~~ Monety (portfel); gwiazdki zostały jako odznaka idealnego przejścia.

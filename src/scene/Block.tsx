@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import type { Group, Mesh } from 'three';
+import { useRef } from 'react';
+import { Quaternion, type Group, type Mesh } from 'three';
 
 import { occupiedCells } from '../game/block';
 import type { BlockState } from '../game/types';
@@ -8,7 +8,7 @@ import { useProgressStore } from '../store/progressStore';
 import { createPose, easeRoll, restPose, rollMotion, rollPose, type RollMotion } from './blockPose';
 import { dropOffset, easeInQuad, easeOutBack, squash } from './motion';
 import { burst } from './Particles';
-import { leopardTexture } from './patterns';
+import { SkinLook } from './SkinLook';
 import { skinById } from './skins';
 import { useFrame } from './r3f';
 import { COLORS } from './theme';
@@ -46,6 +46,8 @@ interface Playing {
   readonly carried: boolean;
   sparked: boolean;
   elapsed: number;
+  /** The block's real rotation once this roll lands. */
+  readonly endRotation: Quaternion;
 }
 
 function teleportSparks(block: BlockState): void {
@@ -70,23 +72,17 @@ function landingDust(block: BlockState): void {
  */
 export function Block() {
   const skin = skinById(useProgressStore((s) => s.skin));
-  // Patterned skins: the tall sides get the pattern twice as often as the square ends, so spots keep their shape.
-  const pattern = useMemo(
-    () => (skin.pattern === 'leopard' ? { side: leopardTexture(0.45, 0.9), end: leopardTexture(0.45, 0.45) } : null),
-    [skin.pattern],
-  );
-  useEffect(
-    () => () => {
-      pattern?.side.dispose();
-      pattern?.end.dispose();
-    },
-    [pattern],
-  );
   const squashGroup = useRef<Group>(null);
   const mesh = useRef<Mesh>(null);
   const playing = useRef<Playing | null>(null);
   const start = useRef(createPose());
   const pose = useRef(createPose());
+  /**
+   * How the block is actually turned after all its rolls. The logical state only knows "standing" or
+   * "lying", which has several matching rotations; a patterned skin shows which one, so keep the real one.
+   */
+  const turned = useRef(new Quaternion());
+  const turnedEpoch = useRef(-1);
 
   useFrame(({ clock }, delta) => {
     const node = mesh.current;
@@ -105,20 +101,28 @@ export function Block() {
     };
 
     if (playing.current && playing.current.epoch !== state.epoch) playing.current = null;
+    if (turnedEpoch.current !== state.epoch) {
+      // New attempt: the block drops in standing upright again.
+      turnedEpoch.current = state.epoch;
+      turned.current.identity();
+    }
     if (!playing.current) {
       const next = state.queue[0];
       if (next) {
+        restPose(next.from.block, start.current);
+        start.current.quaternion.copy(turned.current);
+        const motion = rollMotion(next.from.block, next.direction);
         playing.current = {
           event: next,
           epoch: state.epoch,
-          motion: rollMotion(next.from.block, next.direction),
+          motion,
+          endRotation: rollPose(start.current, motion, 1, createPose()).quaternion,
           landed: next.rolled,
           teleported: next.teleported,
           carried: next.carried,
           sparked: false,
           elapsed: 0,
         };
-        restPose(next.from.block, start.current);
       }
     }
 
@@ -126,6 +130,7 @@ export function Block() {
     if (!current) {
       // At rest. After a win the block has dropped into the goal and stays hidden.
       restPose(state.session.state.block, pose.current);
+      pose.current.quaternion.copy(turned.current);
       const drop = dropOffset(now - timeline.dropAt);
       node.visible = state.session.status !== 'won' && drop !== null;
       node.position.copy(pose.current.position);
@@ -171,9 +176,11 @@ export function Block() {
       }
       const t = smoothStep(Math.min(1, after / afterDuration));
       restPose(current.landed, pose.current);
+      pose.current.quaternion.copy(current.endRotation);
       const fromX = pose.current.position.x;
       const fromZ = pose.current.position.z;
       restPose(current.event.to.block, pose.current);
+      pose.current.quaternion.copy(current.endRotation);
       pose.current.position.x = fromX + (pose.current.position.x - fromX) * t;
       pose.current.position.z = fromZ + (pose.current.position.z - fromZ) * t;
     } else if (after > 0 && current.teleported) {
@@ -185,10 +192,12 @@ export function Block() {
       if (after < TELEPORT_OUT) {
         const k = easeInQuad(after / TELEPORT_OUT);
         restPose(current.landed, pose.current);
+        pose.current.quaternion.copy(current.endRotation);
         node.scale.set(1 - 0.7 * k, Math.max(0.001, 1 - k), 1 - 0.7 * k);
       } else {
         const k = easeOutBack(Math.min(1, (after - TELEPORT_OUT) / TELEPORT_IN));
         restPose(current.event.to.block, pose.current);
+        pose.current.quaternion.copy(current.endRotation);
         node.scale.set(0.3 + 0.7 * k, Math.max(0.001, k), 0.3 + 0.7 * k);
       }
       // keep the bottom on the pad while the height changes
@@ -201,6 +210,7 @@ export function Block() {
 
     if (current.elapsed >= rollDuration + afterDuration) {
       playing.current = null;
+      turned.current.copy(current.endRotation);
       if (outcome === 'won') node.visible = false;
       if (outcome === 'moved') {
         timeline.landedAt = now;
@@ -214,20 +224,7 @@ export function Block() {
     <group ref={squashGroup}>
       <mesh key={skin.id} ref={mesh} castShadow receiveShadow>
         <boxGeometry args={[1, 2, 1]} />
-        {pattern ? (
-          // Box faces: +x, -x, +y (top), -y (bottom), +z, -z.
-          [pattern.side, pattern.side, pattern.end, pattern.end, pattern.side, pattern.side].map((map, i) => (
-            <meshStandardMaterial
-              key={i}
-              attach={`material-${i}`}
-              map={map}
-              roughness={skin.roughness}
-              metalness={skin.metalness}
-            />
-          ))
-        ) : (
-          <meshStandardMaterial color={skin.color} roughness={skin.roughness} metalness={skin.metalness} />
-        )}
+        <SkinLook skin={skin} mesh={mesh} />
       </mesh>
     </group>
   );

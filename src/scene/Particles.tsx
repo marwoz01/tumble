@@ -53,6 +53,8 @@ const pool: Particle[] = Array.from({ length: MAX_PARTICLES }, () => ({
 }));
 let cursor = 0;
 let dirtyColors = false;
+/** Set by clearParticles: the next frame hides every instance, including ones that were frozen mid-air. */
+let clearPending = false;
 
 const between = (range: readonly [number, number]) => range[0] + Math.random() * (range[1] - range[0]);
 
@@ -88,6 +90,7 @@ export function burst(options: BurstOptions): void {
 /** Kill every particle (level change). */
 export function clearParticles(): void {
   for (const p of pool) p.alive = false;
+  clearPending = true;
 }
 
 export function Particles() {
@@ -113,6 +116,11 @@ export function Particles() {
     const node = mesh.current;
     if (!node) return;
     const delta = Math.min(rawDelta, 1 / 20);
+    if (clearPending) {
+      clearPending = false;
+      for (let i = 0; i < MAX_PARTICLES; i++) node.setMatrixAt(i, scratch.matrix.makeScale(0, 0, 0));
+      node.instanceMatrix.needsUpdate = true;
+    }
     let any = false;
     pool.forEach((p, i) => {
       if (!p.alive) return;
