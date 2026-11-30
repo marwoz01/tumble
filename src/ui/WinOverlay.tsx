@@ -2,11 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LEVELS } from '../levels';
 import { playSound } from '../audio/audio';
 import { feedback } from '../store/feedback';
-import { useGameStore } from '../store/gameStore';
-import { isLevelOpen, useProgressStore } from '../store/progressStore';
+import { nextLevelAfterWin, useGameStore } from '../store/gameStore';
+import { useProgressStore } from '../store/progressStore';
 import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
@@ -97,7 +96,7 @@ export function WinOverlay() {
   const minMoves = useGameStore((s) => s.session.level.minMoves);
   const openLevel = useGameStore((s) => s.openLevel);
   const restart = useGameStore((s) => s.restart);
-  const showLevels = useGameStore((s) => s.showLevels);
+  const showBiomes = useGameStore((s) => s.showBiomes);
   const reward = useGameStore((s) => s.lastReward);
   const wallet = useProgressStore((s) => s.wallet);
   const completed = useProgressStore((s) => s.completed);
@@ -137,8 +136,7 @@ export function WinOverlay() {
   }, [visible, backdrop, card, title, badge, payout, actions]);
 
   if (!visible) return null;
-  // The next level may be in a biome that is still closed: then back to the map instead.
-  const hasNext = levelIndex + 1 < LEVELS.length && (UNLOCK_ALL_LEVELS || isLevelOpen(levelIndex + 1, completed));
+  const next = nextLevelAfterWin(levelIndex, completed, UNLOCK_ALL_LEVELS);
   const perfect = moves <= minMoves;
   // Flight path: from the middle of the card to the wallet in the top-right corner.
   const startX = window.width / 2 - COIN_SIZE / 2;
@@ -214,10 +212,10 @@ export function WinOverlay() {
             ]}
           >
             <Button label={STRINGS.again} onPress={restart} />
-            {hasNext ? (
-              <Button label={STRINGS.next} variant="primary" onPress={() => openLevel(levelIndex + 1)} />
+            {next !== null ? (
+              <Button label={STRINGS.next} variant="primary" onPress={() => openLevel(next)} />
             ) : (
-              <Button label={STRINGS.levels} variant="primary" onPress={showLevels} />
+              <Button label={STRINGS.next} variant="primary" onPress={showBiomes} />
             )}
           </Animated.View>
         </Animated.View>

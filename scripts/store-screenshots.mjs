@@ -126,10 +126,10 @@ async function capture(browser, language, device) {
   await settle(page, 1500);
   await shot('2-home');
 
-  // The level map.
-  await page.evaluate(() => window.tumble?.game.getState().showLevels());
+  // The world map of biomes.
+  await page.evaluate(() => window.tumble?.game.getState().showBiomes());
   await settle(page, 1500);
-  await shot('3-levels');
+  await shot('3-world');
 
   // The skins.
   await page.evaluate(() => window.tumble?.game.getState().showSkins());

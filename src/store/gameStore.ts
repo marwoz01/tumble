@@ -3,9 +3,9 @@ import { create } from 'zustand';
 import { applyMove, createSession, restart, type Session } from '../game/session';
 import { nextMove } from '../game/solver';
 import type { BlockState, Direction, GameState, StepOutcome } from '../game/types';
-import { LEVELS } from '../levels';
+import { BIOME_SECTIONS, LEVELS, biomeIndexOfLevel } from '../levels';
 import { feedback } from './feedback';
-import { useProgressStore } from './progressStore';
+import { isLevelOpen, useProgressStore, type LevelProgress } from './progressStore';
 import type { WinReward } from './rewards';
 
 /** One roll for the scene to animate. The logical state has already changed when it is queued. */
@@ -40,13 +40,44 @@ export function selectTargetState(state: { readonly queue: readonly RollEvent[];
 /** The roll being animated plus at most one waiting roll. Extra swipes are ignored. */
 export const MAX_PENDING_ROLLS = 2;
 
-export type Screen = 'home' | 'levels' | 'game' | 'skins';
+export type Screen = 'home' | 'biomes' | 'levels' | 'game' | 'skins';
+
+/** Where "back" leads from each screen (null: leave the app). */
+const BACK: Readonly<Record<Screen, Screen | null>> = {
+  home: null,
+  biomes: 'home',
+  levels: 'biomes',
+  game: 'levels',
+  skins: 'home',
+};
+
+export function backTarget(screen: Screen): Screen | null {
+  return BACK[screen];
+}
+
+/**
+ * The level "Next" opens after a win: the following level of the same biome, if it is open.
+ * Null after the last level of a biome or when the next one is still closed: back to the biome map then.
+ */
+export function nextLevelAfterWin(
+  levelIndex: number,
+  completed: Readonly<Record<string, LevelProgress>>,
+  unlockAll = false,
+): number | null {
+  const section = BIOME_SECTIONS[biomeIndexOfLevel(levelIndex)];
+  const position = section?.levelIndices.indexOf(levelIndex) ?? -1;
+  const next = position >= 0 ? section?.levelIndices[position + 1] : undefined;
+  if (next === undefined) return null;
+  return unlockAll || isLevelOpen(next, completed) ? next : null;
+}
 
 /** A hint on screen: the next good move, or the news that this attempt can no longer win. */
 export type Hint = { readonly kind: 'move'; readonly direction: Direction } | { readonly kind: 'stuck' };
 
 interface GameStoreState {
   readonly screen: Screen;
+  /** The biome whose levels the level map shows (follows the level being played). */
+  readonly biomeIndex: number;
   readonly levelIndex: number;
   readonly session: Session;
   /** Rolls waiting to be animated; the head is the one playing. */
@@ -64,7 +95,13 @@ interface GameStoreState {
 
   readonly openLevel: (index: number) => void;
   readonly showHome: () => void;
+  readonly showBiomes: () => void;
+  /** The level map of one biome. */
+  readonly showBiome: (index: number) => void;
+  /** The level map of the current biome. */
   readonly showLevels: () => void;
+  /** One step back (see backTarget); false on the home screen, where back leaves the app. */
+  readonly goBack: () => boolean;
   readonly showSkins: () => void;
   /** Shows the next good move (costs a hint, or coins when out of hints), or that the level must be restarted (free). */
   readonly requestHint: () => void;
@@ -82,6 +119,7 @@ function levelAt(index: number) {
 
 export const useGameStore = create<GameStoreState>()((set, get) => ({
   screen: 'home',
+  biomeIndex: 0,
   levelIndex: 0,
   session: createSession(levelAt(0)),
   queue: [],
@@ -95,6 +133,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
   openLevel: (index) =>
     set((state) => ({
       screen: 'game',
+      biomeIndex: biomeIndexOfLevel(index),
       levelIndex: index,
       session: createSession(levelAt(index)),
       queue: [],
@@ -102,11 +141,19 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       introSerial: state.introSerial + 1,
       winVisible: false,
       hint: null,
-  lastReward: null,
+      lastReward: null,
     })),
 
   showHome: () => set({ screen: 'home', queue: [], winVisible: false, hint: null }),
+  showBiomes: () => set({ screen: 'biomes', queue: [], winVisible: false, hint: null }),
+  showBiome: (index) => set({ screen: 'levels', biomeIndex: index, queue: [], winVisible: false, hint: null }),
   showLevels: () => set({ screen: 'levels', queue: [], winVisible: false, hint: null }),
+  goBack: () => {
+    const target = backTarget(get().screen);
+    if (!target) return false;
+    set({ screen: target, queue: [], winVisible: false, hint: null });
+    return true;
+  },
   showSkins: () => set({ screen: 'skins', queue: [], winVisible: false, hint: null }),
 
   requestHint: () => {
@@ -150,7 +197,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       epoch: state.epoch + 1,
       winVisible: false,
       hint: null,
-  lastReward: null,
+      lastReward: null,
     })),
 
   rollAnimated: (eventId) => {

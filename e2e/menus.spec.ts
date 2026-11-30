@@ -2,7 +2,7 @@ import { LEVELS } from '../src/levels';
 import { solve } from '../src/game/solver';
 import { SKINS } from '../src/scene/skins';
 import { DAILY_GIFTS, FIRST_WIN_COINS, PERFECT_BONUS_COINS } from '../src/store/rewards';
-import { closeGift, expect, levelButton, openApp, openMap, play, test, waitForBoard } from './helpers';
+import { biomeButton, closeGift, expect, levelButton, openApp, openMap, openWorld, play, test, waitForBoard } from './helpers';
 
 function solution(index: number) {
   const level = LEVELS[index];
@@ -13,26 +13,31 @@ function solution(index: number) {
 
 const PERFECT_FIRST_WIN = FIRST_WIN_COINS + PERFECT_BONUS_COINS;
 
-test('the home screen plays the next level, and the map shows every biome', async ({ page }) => {
+test('"Play" opens the world map: the first biome is open, the next one says what it needs', async ({ page }) => {
   await openApp(page);
   await expect(page.getByText('Tumble', { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Graj' })).toContainText('Poziom 1');
-  await openMap(page);
+  await openWorld(page);
   for (const biome of ['Łąka', 'Zima', 'Pustynia', 'Dżungla', 'Laguna', 'Wulkan', 'Kosmos']) {
-    await expect(page.getByText(biome, { exact: true })).toBeVisible();
+    await expect(biomeButton(page, biome)).toBeVisible();
   }
+  await expect(biomeButton(page, 'Łąka')).toBeEnabled();
+  await expect(biomeButton(page, 'Zima')).toBeDisabled();
+  await expect(page.getByText('Jeszcze 7 poziomów: Łąka', { exact: true })).toBeVisible();
+  await expect(page.getByText('★ 0', { exact: true })).toBeVisible();
+
+  await biomeButton(page, 'Łąka').click();
   // Three unfinished levels are open at a time, so a hard one can be skipped.
   for (const n of [1, 2, 3]) await expect(levelButton(page, n)).toBeEnabled();
   await expect(levelButton(page, 4)).toBeDisabled();
-  await expect(levelButton(page, LEVELS.length)).toBeDisabled();
-  await expect(page.getByText('★ 0', { exact: true })).toBeVisible();
+  await expect(levelButton(page, 10)).toBeDisabled();
+  await expect(levelButton(page, 11)).toHaveCount(0);
   await expect(page.getByTestId('wallet')).toHaveText('0');
 });
 
 test('winning pays coins that fly into the wallet, unlocks the next level and survives a reload', async ({ page }) => {
   await openApp(page);
-  // The play button pulses forever, so it never counts as "stable": click it without waiting for that.
-  await page.getByRole('button', { name: 'Graj' }).click({ force: true });
+  await openMap(page);
+  await levelButton(page, 1).click();
   await waitForBoard(page);
   await play(page, solution(0));
   await expect(page.getByText('Udało się!')).toBeVisible();
@@ -50,7 +55,6 @@ test('winning pays coins that fly into the wallet, unlocks the next level and su
 
   await page.reload();
   await closeGift(page);
-  await expect(page.getByRole('button', { name: 'Graj' })).toContainText('Poziom 2');
   await openMap(page);
   await expect(levelButton(page, 4)).toBeEnabled();
   await expect(levelButton(page, 5)).toBeDisabled();
@@ -95,6 +99,9 @@ test('skins are previewed, bought with coins and the choice is kept', async ({ p
     await page.getByRole('button', { name: 'Poziomy' }).click();
   }
   await expect(page.getByTestId('wallet')).toHaveText(String(3 * PERFECT_FIRST_WIN));
+  // Back from the biome's levels to the world map, then home.
+  await page.getByRole('button', { name: 'Wróć' }).click();
+  await expect(page.getByText('Świat', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Wróć' }).click();
   await page.getByRole('button', { name: 'Skórki' }).click();
   await page.getByRole('button', { name: 'Miętowy' }).click();
@@ -171,9 +178,10 @@ test.describe('on a device in another language', () => {
     await page.goto('/?e2e');
     await page.waitForFunction(() => window.tumble !== undefined);
     await page.getByRole('button', { name: 'Close' }).click();
-    await expect(page.getByRole('button', { name: 'Play' })).toContainText('Level 1');
-    await page.getByRole('button', { name: 'Levels', exact: true }).click();
-    await expect(page.getByText('Meadow', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Play' }).click({ force: true });
+    await expect(page.getByText('World', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Meadow', exact: true })).toBeEnabled();
+    await expect(page.getByText('7 more levels in Meadow', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: 'Skins' }).click();
     await expect(page.getByRole('button', { name: 'Mint' })).toBeVisible();

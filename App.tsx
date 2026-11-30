@@ -15,6 +15,7 @@ import { LevelSelectScreen } from './src/ui/LevelSelectScreen';
 import { SkinsScreen } from './src/ui/SkinsScreen';
 import { UI } from './src/ui/theme';
 import { applyWebDebugParams } from './src/ui/webDebug';
+import { BiomeMapScreen } from './src/ui/BiomeMapScreen';
 
 setFeedback(hapticFeedback);
 initAudio();
@@ -23,15 +24,9 @@ applyWebDebugParams();
 export default function App() {
   const screen = useGameStore((s) => s.screen);
 
-  // Android back button: from a level go back to the list instead of closing the app.
+  // Android back button: one step back (level → biome → world → home); on the home screen it leaves the app.
   useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      const { screen: current, showLevels: toLevels, showHome } = useGameStore.getState();
-      if (current === 'home') return false;
-      if (current === 'game') toLevels();
-      else showHome();
-      return true;
-    });
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => useGameStore.getState().goBack());
     return () => subscription.remove();
   }, []);
 
@@ -45,6 +40,8 @@ export default function App() {
             <SkinsScreen />
           ) : screen === 'levels' ? (
             <LevelSelectScreen />
+          ) : screen === 'biomes' ? (
+            <BiomeMapScreen />
           ) : (
             <HomeScreen />
           )}

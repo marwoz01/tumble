@@ -38,10 +38,31 @@ export async function openApp(page: Page, query = '', options: { keepGift?: bool
   if (!query && !options.keepGift) await closeGift(page);
 }
 
-/** From the home screen to the level map. */
-export async function openMap(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Poziomy', exact: true }).click();
-  await expect(page.getByText('Łąka', { exact: true })).toBeVisible();
+/** From the home screen to the world map. The play button pulses forever, so it is clicked without waiting for it to settle. */
+export async function openWorld(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Graj' }).click({ force: true });
+  await expect(page.getByText('Świat', { exact: true })).toBeVisible();
+}
+
+export const biomeButton = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** From the home screen to the level map of a biome (the first one by default). */
+export async function openMap(page: Page, biome = 'Łąka'): Promise<void> {
+  await openWorld(page);
+  await biomeButton(page, biome).click();
+  await expect(page.getByText('Świat', { exact: true })).toHaveCount(0);
+}
+
+/** Saved progress before the app starts: these levels (by index into LEVELS) count as finished perfectly. */
+export async function seedProgress(page: Page, levels: readonly { id: string; minMoves: number }[]): Promise<void> {
+  const completed = Object.fromEntries(levels.map((level) => [level.id, { bestMoves: level.minMoves }]));
+  const saved = JSON.stringify({
+    state: { completed, hints: 3, wallet: 0, skin: 'classic', ownedSkins: [], gift: { lastDay: null, streak: 0 } },
+    version: 4,
+  });
+  await page.addInitScript((value) => {
+    if (!window.localStorage.getItem('tumble-progress')) window.localStorage.setItem('tumble-progress', value);
+  }, saved);
 }
 
 /** Closes the daily gift pop-up (it appears on the home screen while a gift is waiting). */

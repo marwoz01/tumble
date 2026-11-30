@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LEVELS } from '../levels';
 import { HomeScene } from '../scene/HomeScene';
 import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
@@ -19,24 +18,15 @@ import { WalletPill } from './Wallet';
 /** The daily gift pops up by itself only once per app start. */
 let giftOfferedThisRun = false;
 
-/** The level the big button opens: the first one not finished yet (or the last one). */
-function nextLevelIndex(completed: Readonly<Record<string, unknown>>): number {
-  const index = LEVELS.findIndex((level) => completed[level.id] === undefined);
-  return index < 0 ? LEVELS.length - 1 : index;
-}
-
 export function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const completed = useProgressStore((s) => s.completed);
   const wallet = useProgressStore((s) => s.wallet);
   const gift = useProgressStore((s) => s.gift);
-  const openLevel = useGameStore((s) => s.openLevel);
-  const showLevels = useGameStore((s) => s.showLevels);
+  const showBiomes = useGameStore((s) => s.showBiomes);
   const showSkins = useGameStore((s) => s.showSkins);
   const giftReady = giftStatus(gift, dayNumber(new Date())).available;
   const [giftOpen, setGiftOpen] = useState(() => giftReady && !giftOfferedThisRun);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const next = nextLevelIndex(completed);
 
   const [intro] = useState(() => new Animated.Value(0));
   const [pulse] = useState(() => new Animated.Value(0));
@@ -84,21 +74,9 @@ export function HomeScreen() {
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + sc(28) }]} pointerEvents="box-none">
         <Animated.View style={{ transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
-          <ChunkyButton
-            label={`▶  ${STRINGS.level(next + 1)}`}
-            accessibilityLabel={STRINGS.play}
-            onPress={() => openLevel(next)}
-          />
+          <ChunkyButton label={`▶  ${STRINGS.play}`} accessibilityLabel={STRINGS.play} onPress={showBiomes} />
         </Animated.View>
         <View style={styles.row}>
-          <ChunkyButton
-            shape="round"
-            label="🗺️"
-            caption={STRINGS.levels}
-            color="#5fb3a6"
-            edge="#3a7f74"
-            onPress={showLevels}
-          />
           <ChunkyButton
             shape="round"
             label="🎨"

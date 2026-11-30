@@ -1,5 +1,13 @@
 import { LANGUAGE, type Language } from '../i18n/language';
 
+/** Polish noun forms for a count: 1 poziom, 2–4 poziomy, 5+ poziomów (and 12–14 poziomów). */
+function polishCount(n: number, one: string, few: string, many: string): string {
+  if (n === 1) return one;
+  const tens = n % 100;
+  const units = n % 10;
+  return units >= 2 && units <= 4 && (tens < 12 || tens > 14) ? few : many;
+}
+
 /** All user-facing text in one place. Level pack and skin names live with their data (`Localized`). */
 const PL = {
   appTitle: 'Tumble',
@@ -43,6 +51,10 @@ const PL = {
   codeConfirm: 'OK',
   codeWrong: 'Nieprawidłowy szyfr',
   codeUnlocked: (name: string) => `Odblokowano: ${name}!`,
+  world: 'Świat',
+  biomeLevels: (done: number, total: number) => `${done}/${total}`,
+  biomeLocked: (missing: number, previous: string) =>
+    `Jeszcze ${missing} ${polishCount(missing, 'poziom', 'poziomy', 'poziomów')}: ${previous}`,
   errorTitle: 'Ups, coś poszło nie tak',
   errorBody: 'Twój postęp jest zapisany. Wróć do menu i graj dalej.',
   errorBack: 'Wróć do menu',
@@ -92,6 +104,9 @@ const EN: Strings = {
   codeConfirm: 'OK',
   codeWrong: 'Wrong code',
   codeUnlocked: (name) => `Unlocked: ${name}!`,
+  world: 'World',
+  biomeLevels: (done, total) => `${done}/${total}`,
+  biomeLocked: (missing, previous) => `${missing} more ${missing === 1 ? 'level' : 'levels'} in ${previous}`,
   errorTitle: 'Oops, something went wrong',
   errorBody: 'Your progress is saved. Go back to the menu and keep playing.',
   errorBack: 'Back to menu',

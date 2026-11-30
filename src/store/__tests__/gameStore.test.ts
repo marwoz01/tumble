@@ -1,10 +1,10 @@
-import { LEVELS } from '../../levels';
+import { BIOME_SECTIONS, LEVELS } from '../../levels';
 import { setFeedback } from '../feedback';
-import { MAX_PENDING_ROLLS, selectShownState, useGameStore } from '../gameStore';
+import { MAX_PENDING_ROLLS, backTarget, nextLevelAfterWin, selectShownState, useGameStore } from '../gameStore';
 import { initialState, step } from '../../game/rules';
 import { nextMove } from '../../game/solver';
 import { DIRECTIONS, type Direction, type GameState } from '../../game/types';
-import { countStars, useProgressStore } from '../progressStore';
+import { countStars, useProgressStore, type LevelProgress } from '../progressStore';
 import { DAILY_GIFTS, FIRST_WIN_COINS, HINT_PRICE, PERFECT_BONUS_COINS, REPLAY_COINS } from '../rewards';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -221,5 +221,65 @@ describe('gameStore', () => {
       expect(useProgressStore.getState().wallet).toBe(before + (DAILY_GIFTS[0]?.coins ?? 0));
       expect(useProgressStore.getState().claimDailyGift(today + 1)).toEqual(DAILY_GIFTS[1]);
     });
+  });
+});
+
+describe('navigation between biomes', () => {
+  /** Level index of (biome, position within the biome). */
+  const at = (biome: number, position: number): number => {
+    const index = BIOME_SECTIONS[biome]?.levelIndices[position];
+    if (index === undefined) throw new Error(`no level ${biome}/${position}`);
+    return index;
+  };
+  const completedUpTo = (biome: number, count: number): Record<string, LevelProgress> => {
+    const completed: Record<string, LevelProgress> = {};
+    for (let position = 0; position < count; position++) {
+      const level = LEVELS[at(biome, position)];
+      if (level) completed[level.id] = { bestMoves: level.minMoves };
+    }
+    return completed;
+  };
+
+  it('showBiome opens the level map of that biome', () => {
+    useGameStore.getState().showBiome(3);
+    expect(useGameStore.getState().screen).toBe('levels');
+    expect(useGameStore.getState().biomeIndex).toBe(3);
+  });
+
+  it('opening a level remembers its biome, so "Levels" leads back to it', () => {
+    useGameStore.getState().openLevel(at(2, 4));
+    expect(useGameStore.getState().biomeIndex).toBe(2);
+    useGameStore.getState().showLevels();
+    expect(useGameStore.getState().screen).toBe('levels');
+    expect(useGameStore.getState().biomeIndex).toBe(2);
+  });
+
+  it('back goes level → biome levels → world map → home, skins → home, and home leaves the app', () => {
+    expect(backTarget('game')).toBe('levels');
+    expect(backTarget('levels')).toBe('biomes');
+    expect(backTarget('biomes')).toBe('home');
+    expect(backTarget('skins')).toBe('home');
+    expect(backTarget('home')).toBeNull();
+    useGameStore.getState().openLevel(at(1, 0));
+    expect(useGameStore.getState().goBack()).toBe(true);
+    expect(useGameStore.getState().screen).toBe('levels');
+    useGameStore.getState().showHome();
+    expect(useGameStore.getState().goBack()).toBe(false);
+    expect(useGameStore.getState().screen).toBe('home');
+  });
+
+  it('"Next" opens the following level of the biome when it is open', () => {
+    expect(nextLevelAfterWin(at(0, 0), completedUpTo(0, 1))).toBe(at(0, 1));
+  });
+
+  it('"Next" leads to the world map when the following level is still closed', () => {
+    // Level 4 is open only once three of the first ones are done; with none done it stays closed.
+    expect(nextLevelAfterWin(at(0, 2), {})).toBeNull();
+    expect(nextLevelAfterWin(at(0, 2), {}, true)).toBe(at(0, 3));
+  });
+
+  it('"Next" after the last level of a biome leads to the world map', () => {
+    expect(nextLevelAfterWin(at(0, 9), completedUpTo(0, 10))).toBeNull();
+    expect(nextLevelAfterWin(at(6, 9), completedUpTo(6, 10), true)).toBeNull();
   });
 });
