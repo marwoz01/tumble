@@ -1,7 +1,7 @@
 # Biomy – kontekst
 
 Branch: `feature/biomes` (od `release-prep`)
-Ostatnia aktualizacja: 2026-11-30 (po fazie B)
+Ostatnia aktualizacja: 2026-11-30 (po fazie C)
 
 ## Kluczowe pliki
 
@@ -109,6 +109,24 @@ Ostatnia aktualizacja: 2026-11-30 (po fazie B)
 - Ekran startowy: „▶ Graj” → mapa świata, bez przycisku „Poziomy”.
 - Karta wygranej: „Dalej” → następny otwarty poziom biomu, w przeciwnym razie mapa świata.
 - e2e: `openWorld`, `openMap(page, biom)`, `biomeButton`, `seedProgress` w `e2e/helpers.ts`; nowy `e2e/biomes.spec.ts`.
+
+## Stan po fazie C (U4–U6)
+
+- `src/scene/biomeThemes.ts`: `BIOME_THEMES` (paleta o kluczach `COLORS`, `sky` [góra, dół], `signature`), `themeOfBiome(i)`.
+  `COLORS` zostaje bazą (i paletą podglądu skórek).
+- `src/scene/BiomeTheme.tsx`: `BiomeThemeProvider` (renderowany WEWNĄTRZ `<Canvas>`), `useBiomeTheme()`, `useSignature(m)`,
+  `SkyBackground` (gradient jako `DataTexture` w tle sceny), `gradientPixels`.
+- Wszystkie komponenty sceny biorą kolory z `useBiomeTheme().palette` (nie z `COLORS`).
+- Mechanika sygnatury: lód (przezroczysty, błyszczący), złoto (metal), drewno (matowe), woda pod tratwą (przezroczysty kanał),
+  lawa (świecenie kamieni rytmu), portale (mocniejsze świecenie, metal).
+- `src/scene/decorationLayout.ts`: `layoutDecorations(footprint, kinds)` – ziarno z id poziomu, pierścień 2–3 pola od planszy,
+  wysokie tylko gdy nic z planszy nie leży „za nimi” (−x/−z), wszystko w pasie szerokości planszy na ekranie (x − z),
+  maks. 7 wysokich + 9 niskich, odstęp ≥ 2 pola.
+- `src/scene/scenery.ts`: `SCENERY[biom]` – rodzaje dekoracji z prostych brył i opis pogody.
+- `src/scene/Decorations.tsx`: każda bryła każdego rodzaju = jedna `instancedMesh`, pojawiają się po planszy.
+  Uwaga: przed pierwszą klatką Directora `timeline.introAt` = −∞ – stan „ukryte” jest jawny (`null`), bez arytmetyki na ∞.
+- `src/scene/Weather.tsx`: jedna `instancedMesh`, pozycja drobiny = funkcja czasu (bez stanu).
+- Do sprawdzenia na urządzeniu (build preview): płynność na słabszym Androidzie z dekoracjami i pogodą.
 
 ## Zależności
 

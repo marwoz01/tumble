@@ -1,7 +1,7 @@
 # Biomy – zadania
 
 Branch: `feature/biomes` (od `release-prep`)
-Ostatnia aktualizacja: 2026-11-30 (faza B)
+Ostatnia aktualizacja: 2026-11-30 (faza C)
 
 Nakład: S < M < L < XL. Każdy unit kończy się zielonym lintem, typecheckiem i testami jednostkowymi.
 
@@ -70,35 +70,39 @@ Nakład: S < M < L < XL. Każdy unit kończy się zielonym lintem, typecheckiem 
 
 ### U4 Motyw biomu w scenie (L) – zależy od: U1, U3
 
-- [ ] `src/scene/biomeThemes.ts`: 7 motywów (paleta o kluczach `COLORS`, gradient nieba, kolor UI)
-- [ ] `src/scene/BiomeTheme.tsx`: provider i `useBiomeTheme`. `src/scene/skyTexture.ts`: gradient jako tekstura
-- [ ] Provider w `GameCanvas`, `HomeScene`, `SkinPreview`. `Board`, `Lights` bez bezpośredniego `COLORS`
-- [ ] `theme.ts`: `COLORS` jako motyw Łąki
-- [ ] Ekran startowy w najdalszym otwartym biomie. Mapa i poziomy biomu w jego kolorach
-- [ ] Test: każdy biom ma pełny motyw (klucze `COLORS`, poprawne hex)
-- [ ] Test: wybór motywu – poziom → jego biom, start → najdalszy otwarty
-- [ ] Test: [E2E] poziom z Zimy i z Wulkanu mają inne tło i płytki, strona bez błędów
+- [x] `src/scene/biomeThemes.ts`: 7 motywów (paleta o kluczach `COLORS`, gradient nieba, kolor UI)
+- [x] `src/scene/BiomeTheme.tsx`: provider i `useBiomeTheme`. `src/scene/skyTexture.ts`: gradient jako tekstura
+- [x] Provider w `GameCanvas`, `HomeScene`, `SkinPreview`. `Board`, `Lights` bez bezpośredniego `COLORS`
+- [x] `theme.ts`: `COLORS` jako motyw Łąki
+- [x] Ekran startowy w najdalszym otwartym biomie. Mapa i poziomy biomu w jego kolorach
+- [x] Test: każdy biom ma pełny motyw (klucze `COLORS`, poprawne hex)
+- [x] Test: wybór motywu – poziom → jego biom, start → najdalszy otwarty
+- [x] Test: [E2E] poziom z Zimy i z Wulkanu mają inne tło i płytki, strona bez błędów (pełne e2e bez błędów strony + zrzuty)
+- [x] Odkryte: ekran startowy w kolorach biomu przez wspólne `furthestOpenBiome()` (też mapa świata)
 - [ ] Weryfikacja: na zrzutach każdy biom ma wyraźnie inną paletę, wszystkie e2e przechodzą
 
 ### U5 Wygląd mechanik w biomach (L) – zależy od: U4
 
-- [ ] Lód (`Crumbles.tsx`), złoto i grobowiec (`Coins.tsx`, `Goal.tsx`), dźwignie i liny (`Buttons.tsx`, mosty w `Board.tsx`),
+- [x] Lód (`Crumbles.tsx`), złoto i grobowiec (`Coins.tsx`, `Goal.tsx`), dźwignie i liny (`Buttons.tsx`, mosty w `Board.tsx`),
       tratwy (`Platforms.tsx`), kamienie z lawy (`ShiftingTiles.tsx`), portale (`Teleports.tsx`)
-- [ ] Mechaniki poza swoim biomem w kolorach biomu, kształty i animacje bez zmian. `Director.tsx`: kolory efektów
-- [ ] Test: każdy motyw ma kolory dla każdej z 6 mechanik
-- [ ] Test: [E2E] „każda mechanika przechodzi w przeglądarce” (`e2e/play.spec.ts`) dla poziomów ze wszystkich biomów, bez błędów
+- [x] Mechaniki poza swoim biomem w kolorach biomu, kształty i animacje bez zmian. `Director.tsx`: kolory efektów
+- [x] Test: każdy motyw ma kolory dla każdej z 6 mechanik
+- [x] Test: [E2E] „każda mechanika przechodzi w przeglądarce” (`e2e/play.spec.ts`) dla poziomów ze wszystkich biomów, bez błędów
 - [ ] Weryfikacja: zrzuty wprowadzeń pokazują styl biomu, mechaniki w późniejszych biomach są rozpoznawalne
 
 ### U6 Dekoracje i pogoda (L) – zależy od: U4
 
-- [ ] `src/scene/decorationLayout.ts`: rozmieszczenie (ziarno = id poziomu, pierścień poza polami i torami)
-- [ ] `src/scene/Decorations.tsx`: instancjonowane rodzaje na biom (choinki, kaktusy, palmy, pnącza, skały, planety…)
-- [ ] `src/scene/Weather.tsx`: śnieg, piasek, liście, bryza, żar, gwiazdy – instancjonowane, z limitem
-- [ ] W `GameCanvas` i `HomeScene`, rodzaje w `biomeThemes.ts`
-- [ ] Test: rozmieszczenie deterministyczne dla tego samego poziomu
-- [ ] Test: żadna dekoracja nie stoi na polu planszy ani na torze platformy
-- [ ] Test: liczba dekoracji i drobin w budżecie
-- [ ] Test: [E2E] poziom z każdego biomu otwiera się bez błędów, e2e rozgrywki przechodzą
+- [x] `src/scene/decorationLayout.ts`: rozmieszczenie (ziarno = id poziomu, pierścień poza polami i torami)
+- [x] `src/scene/Decorations.tsx`: instancjonowane rodzaje na biom (choinki, kaktusy, palmy, pnącza, skały, planety…)
+- [x] `src/scene/Weather.tsx`: śnieg, piasek, liście, bryza, żar, gwiazdy – instancjonowane, z limitem
+- [x] W `GameCanvas` i `HomeScene`, rodzaje w `biomeThemes.ts`
+- [x] Test: rozmieszczenie deterministyczne dla tego samego poziomu
+- [x] Test: żadna dekoracja nie stoi na polu planszy ani na torze platformy
+- [x] Test: liczba dekoracji i drobin w budżecie
+- [x] Test: [E2E] poziom z każdego biomu otwiera się bez błędów, e2e rozgrywki przechodzą
+- [x] Odkryte: dekoracje tylko w pasie szerokości planszy na ekranie (kamera kadruje szerokość planszy)
+- [x] Odkryte: dekoracje i pogoda także na wyspie ekranu startowego
+- [x] Odkryte (błąd poprawiony): kafle rytmu/mostów dostawały nazwę klucza palety zamiast koloru
 - [ ] Weryfikacja: dekoracje i pogoda widoczne na zrzutach, płynnie na słabszym Androidzie (build preview), w przeciwnym razie mniejszy budżet
 
 ## Faza D – dźwięk, nagrody, treść

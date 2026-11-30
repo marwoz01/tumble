@@ -250,7 +250,7 @@ wyglądają tak samo. Biomy dają poczucie podróży, a przeplatanie mechanik da
 
 ### Faza C – oprawa
 
-- [ ] **Unit 4: Motyw biomu w scenie (paleta, tło, światło)**
+- [x] **Unit 4: Motyw biomu w scenie (paleta, tło, światło)**
 
 **Cel:** każda scena ma kolory biomu: płytki, tło z gradientem, światło. Ekran startowy w biomie najdalszym (R16),
 UI map w kolorach biomu.
@@ -278,7 +278,7 @@ Komponenty sceny przestają importować `COLORS` bezpośrednio.
 
 **Weryfikacja:** na zrzutach każdy biom ma wyraźnie inną paletę, a wszystkie e2e przechodzą.
 
-- [ ] **Unit 5: Wygląd mechanik w biomach**
+- [x] **Unit 5: Wygląd mechanik w biomach**
 
 **Cel:** mechanika biomu w pełnym stylu w swoim biomie, a starsze mechaniki w kolorach i materiale biomu.
 
@@ -304,7 +304,7 @@ Logika i kolejka `RollEvent` bez zmian.
 
 **Weryfikacja:** zrzuty poziomów wprowadzających pokazują styl biomu, a mechaniki w późniejszych biomach są rozpoznawalne.
 
-- [ ] **Unit 6: Dekoracje i pogoda**
+- [x] **Unit 6: Dekoracje i pogoda**
 
 **Cel:** proste proceduralne dekoracje wokół planszy i efekt pogody w każdym biomie, także na ekranie startowym.
 
