@@ -1,7 +1,7 @@
 ---
 title: "feat: Biomy, przeplatane mechaniki i mapa biomów"
 type: feat
-status: active
+status: completed
 date: 2026-11-30
 origin: docs/dev-brainstorms/2026-11-30-biomes-requirements.md
 ---
@@ -336,7 +336,7 @@ Jeśli nie, budżet jest zmniejszany.
 
 ### Faza D – dźwięk, nagrody, treść
 
-- [ ] **Unit 7: Muzyka biomów i dźwięki mechanik**
+- [x] **Unit 7: Muzyka biomów i dźwięki mechanik**
 
 **Cel:** 7 pętli muzycznych i 6 dźwięków mechanik biomów, ładowanych zależnie od biomu.
 
@@ -362,7 +362,7 @@ gra tylko w biomie mechaniki. Rytm w Wulkanie dostaje dźwięk wynurzania.
 
 **Weryfikacja:** każdy biom brzmi inaczej. Muzyka razem ma około 8 MB lub mniej, a ustawienia dźwięku i muzyki działają jak dziś.
 
-- [ ] **Unit 8: Skórki biomów, nagroda i animacja odblokowania**
+- [x] **Unit 8: Skórki biomów, nagroda i animacja odblokowania**
 
 **Cel:** komplet 10/10 daje skórkę biomu i monety, a odblokowanie biomu ma animację na mapie.
 
@@ -392,7 +392,7 @@ Animacja odblokowania gra raz na biom.
 
 **Weryfikacja:** pętla nagród działa, a ekran skórek pokazuje skórki biomów z opisem.
 
-- [ ] **Unit 9: Teksty sklepowe, zrzuty, dokumentacja**
+- [x] **Unit 9: Teksty sklepowe, zrzuty, dokumentacja**
 
 **Cel:** aktualne materiały do sklepów i dokumentacja projektu.
 

@@ -1,7 +1,7 @@
 # Biomy – kontekst
 
 Branch: `feature/biomes` (od `release-prep`)
-Ostatnia aktualizacja: 2026-11-30 (po fazie C)
+Ostatnia aktualizacja: 2026-11-30 (po fazie D)
 
 ## Kluczowe pliki
 
@@ -127,6 +127,24 @@ Ostatnia aktualizacja: 2026-11-30 (po fazie C)
   Uwaga: przed pierwszą klatką Directora `timeline.introAt` = −∞ – stan „ukryte” jest jawny (`null`), bez arytmetyki na ∞.
 - `src/scene/Weather.tsx`: jedna `instancedMesh`, pozycja drobiny = funkcja czasu (bez stanu).
 - Do sprawdzenia na urządzeniu (build preview): płynność na słabszym Androidzie z dekoracjami i pogodą.
+
+## Stan po fazie D (U7–U9)
+
+- Muzyka: `scripts/make-sounds.mjs` – `BIOME_MUSIC` (tonacja, tempo, barwa: bell/pluck/marimba, perkusja), 22 050 Hz,
+  `assets/sounds/music-<biom>.wav` (~1 MB każda, 7,3 MB razem; stary `music.wav` usunięty).
+- Dźwięki mechanik biomów: `ice`, `gold`, `lever`, `splash`, `lava`, `warp`. `mechanicSound(mechanika, sygnatura)` – własny dźwięk
+  w swoim biomie, zwykły poza nim; rytm gra tylko w Wulkanie (`Director` śledzi `tick`).
+- `setMusicBiome(biom)` ładuje jedną pętlę naraz (stary odtwarzacz `remove()`); `musicBiomeFor(screen, …)` w `src/audio/musicChoice.ts`,
+  wołane z `App.tsx` przy każdej zmianie store'ów.
+- Skórki biomów: 7 wzorów w `patterns.ts` (flowers, frost, sandstone, leaves, lagoon, magma, aurora), pole `biome` w `Skin`,
+  `skinForBiome`, `isSkinOwned` (biom = tylko zdobyta), `buySkin` odmawia.
+- Nagroda: `finishedBiome()` w `recordWin` → skórka + `BIOME_COMPLETE_COINS` (150), `WinReward.biomeSkin`.
+- Zapis postępu w wersji 5: `seenBiomes` + `markBiomesSeen`; `migrateProgress` (starszy zapis = wszystkie otwarte biomy widziane).
+- Mapa świata: `Unlocking` – nowo otwarty biom podskakuje, świeci i ma „Nowy biom!”, po 1,7 s zapisany jako widziany.
+- Teksty sklepowe (70 poziomów, 7 światów) i skrypt zrzutów (gracz w Wulkanie, kadry: gra, start, świat, poziomy biomu, skórki,
+  prezent, wygrana).
+- Uwaga środowiskowa: uruchomione `expo start` dzieli pamięć podręczną Metro z eksportem web (błędy „Unable to deserialize
+  cloned data”) i mocno spowalnia e2e.
 
 ## Zależności
 

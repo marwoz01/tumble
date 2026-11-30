@@ -1,7 +1,7 @@
 # Biomy – zadania
 
 Branch: `feature/biomes` (od `release-prep`)
-Ostatnia aktualizacja: 2026-11-30 (faza C)
+Ostatnia aktualizacja: 2026-11-30 (faza D)
 
 Nakład: S < M < L < XL. Każdy unit kończy się zielonym lintem, typecheckiem i testami jednostkowymi.
 
@@ -109,32 +109,34 @@ Nakład: S < M < L < XL. Każdy unit kończy się zielonym lintem, typecheckiem 
 
 ### U7 Muzyka biomów i dźwięki mechanik (M) – zależy od: U3
 
-- [ ] `make-sounds.mjs`: `music(biome)` ×7 (22 050 Hz, około 24 s) i 6 efektów sygnatur (lód, złoto, dźwignia, tratwa, lawa, portal)
-- [ ] Usunięcie `assets/sounds/music.wav`
-- [ ] `audio.ts`: muzyka bieżącego biomu, podmiana odtwarzacza przy zmianie, wariant dźwięku mechaniki. `Director.tsx`: wybór dźwięku
-- [ ] Test: biom → poprawny plik muzyki, mechanika w swoim biomie → dźwięk sygnatury, poza nim → ogólny
-- [ ] Test: zmiana biomu nie tworzy drugiego odtwarzacza muzyki
-- [ ] Test: [E2E] przejście między poziomami dwóch biomów bez błędów strony
+- [x] `make-sounds.mjs`: `music(biome)` ×7 (22 050 Hz, około 24 s) i 6 efektów sygnatur (lód, złoto, dźwignia, tratwa, lawa, portal)
+- [x] Usunięcie `assets/sounds/music.wav`
+- [x] `audio.ts`: muzyka bieżącego biomu, podmiana odtwarzacza przy zmianie, wariant dźwięku mechaniki. `Director.tsx`: wybór dźwięku
+- [x] Test: biom → poprawny plik muzyki, mechanika w swoim biomie → dźwięk sygnatury, poza nim → ogólny
+- [x] Test: zmiana biomu nie tworzy drugiego odtwarzacza muzyki
+- [x] Test: [E2E] przejście między poziomami dwóch biomów bez błędów strony (e2e biomów i rozgrywki)
+- [x] Odkryte: test szyfru Panterki przeniesiony do `e2e/secret.spec.ts` bez nagrywania trace (nagrywanie spowalniało 5 szybkich stuknięć)
 - [ ] Weryfikacja: każdy biom brzmi inaczej, muzyka razem ≤ około 8 MB, ustawienia dźwięku i muzyki działają
 
 ### U8 Skórki biomów, nagroda, animacja odblokowania (L) – zależy od: U2, U3
 
-- [ ] `patterns.ts`: 7 nowych wzorów (różnych od istniejących). `skins.ts`: 7 skórek z polem `biome`
-- [ ] `rewards.ts`: nagroda za 10/10. `progressStore.ts`: przyznanie w `recordWin`, widziane odblokowania, persist `version: 5` z migracją
-- [ ] `WinOverlay.tsx`: skórka na karcie wygranej. `SkinsScreen.tsx`: zamknięta z opisem „Ukończ biom X”
-- [ ] `BiomeMapScreen.tsx`: animacja odblokowania, raz na biom. `strings.ts`: teksty PL/EN
-- [ ] Test: wygrana domykająca 10/10 daje skórkę i premię, powtórka już nie
-- [ ] Test: skórki biomu nie da się kupić (`buySkin` odmawia), wzór unikalny
-- [ ] Test: migracja z `version: 4` zachowuje postęp, brak widzianych odblokowań
-- [ ] Test: [E2E] 9/10 w Łące, wygrana ostatniego → karta pokazuje skórkę → ekran skórek ma ją jako posiadaną
-- [ ] Test: [E2E] animacja odblokowania nie wraca po przeładowaniu
+- [x] `patterns.ts`: 7 nowych wzorów (różnych od istniejących). `skins.ts`: 7 skórek z polem `biome`
+- [x] `rewards.ts`: nagroda za 10/10. `progressStore.ts`: przyznanie w `recordWin`, widziane odblokowania, persist `version: 5` z migracją
+- [x] `WinOverlay.tsx`: skórka na karcie wygranej. `SkinsScreen.tsx`: zamknięta z opisem „Ukończ biom X”
+- [x] `BiomeMapScreen.tsx`: animacja odblokowania, raz na biom. `strings.ts`: teksty PL/EN
+- [x] Test: wygrana domykająca 10/10 daje skórkę i premię, powtórka już nie
+- [x] Test: skórki biomu nie da się kupić (`buySkin` odmawia), wzór unikalny
+- [x] Test: migracja z `version: 4` zachowuje postęp, brak widzianych odblokowań
+- [x] Test: [E2E] 9/10 w Łące, wygrana ostatniego → karta pokazuje skórkę → ekran skórek ma ją jako posiadaną
+- [x] Test: [E2E] animacja odblokowania nie wraca po przeładowaniu
+- [x] Odkryte: `seedProgress` w e2e może zapisać `seenBiomes` (wersja 5); bez niego zapis w wersji 4 (wszystkie otwarte biomy widziane)
 - [ ] Weryfikacja: pętla nagród działa, ekran skórek pokazuje skórki biomów z opisem
 
 ### U9 Teksty sklepowe, zrzuty, dokumentacja (S) – zależy od: U1–U8
 
-- [ ] `store/listing.md`: 70 poziomów, 7 biomów (PL/EN, limity znaków)
-- [ ] `scripts/store-screenshots.mjs`: zrzuty z kilku biomów i mapy biomów
-- [ ] `AGENTS.md`: biomy, role poziomów, `useBiomeTheme` zamiast `COLORS`. `docs/ROADMAP.md`: etap „Biomy”
+- [x] `store/listing.md`: 70 poziomów, 7 biomów (PL/EN, limity znaków)
+- [x] `scripts/store-screenshots.mjs`: zrzuty z kilku biomów i mapy biomów
+- [x] `AGENTS.md`: biomy, role poziomów, `useBiomeTheme` zamiast `COLORS`. `docs/ROADMAP.md`: etap „Biomy”
 - [ ] Test: [E2E] każdy z 70 poziomów wygrany w minimum ruchów (`e2e/levels.spec.ts`)
 - [ ] Test: [E2E] skrypt zrzutów tworzy komplet PL/EN × 3 urządzenia
 - [ ] Weryfikacja: pełne e2e przechodzi, zrzuty pokazują różne biomy
