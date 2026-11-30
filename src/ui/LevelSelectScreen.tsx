@@ -1,4 +1,4 @@
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
@@ -12,7 +12,8 @@ import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
-import { Appear, Avatar, ClimbingScroll } from './mapParts';
+import { Appear, Avatar, ClimbingScroll, FloatingIsland, floatingIslandHeight } from './mapParts';
+import { BIOME_ART, propPlace } from './biomeArt';
 import { BIOME_LOOKS } from './biomeLook';
 
 /** Vertical distance between levels on the path, and the path's sideways zigzag (fractions of the width). */
@@ -26,14 +27,18 @@ const PATH_BOTTOM = 24;
 const BANNER_HEIGHT = 48;
 const SECTION_PADDING = 16;
 const CONTENT_TOP = 8;
-/** Size of the pictures beside the path. */
-const DECORATION = 34;
-/** Where the picture goes for a level at each zigzag position: the other side of the path. */
-const DECORATION_X = [[0.12, 0.88], [0.2, 0.2], [0.88, 0.12], [0.8, 0.8]] as const;
+/** Width of the decorations beside the path; each stands on its slab beside its level. */
+const DECORATION = 70;
+const DECORATION_PLACE = propPlace(DECORATION);
+/** Where the decoration goes for a level at each zigzag position: the other side of the path. */
+const DECORATION_X = [[0.12, 0.88], [0.18, 0.18], [0.88, 0.12], [0.82, 0.82]] as const;
+/** The biome's island at the foot of the path, where the climb starts. */
+const BASE_ISLAND = 220;
+const BASE_HEIGHT = floatingIslandHeight(BASE_ISLAND);
 
-/** Height of one biome's stretch of the map: path with its levels, then the entrance banner. */
+/** Height of one biome's stretch of the map: path with its levels, the biome's island, then the entrance banner. */
 function sectionHeight(levels: number): number {
-  return SECTION_PADDING + PATH_TOP + levels * ROW + PATH_BOTTOM + BANNER_HEIGHT + SECTION_PADDING;
+  return SECTION_PADDING + PATH_TOP + levels * ROW + PATH_BOTTOM + BASE_HEIGHT + BANNER_HEIGHT + SECTION_PADDING;
 }
 
 /** Top of a level's tile within its path: level 0 at the bottom, the path climbs up. */
@@ -87,8 +92,8 @@ function LevelNode({ index, state, onPress }: { index: number; state: NodeState;
 }
 
 /**
- * The level map of one biome: a winding path that climbs from the entrance banner at the bottom, in the biome's tint
- * with its pictures beside the path. It opens at the level the player is on.
+ * The level map of one biome: a winding path that climbs from the biome's island at the bottom, in the biome's tint
+ * with its decorations beside the path. It opens at the level the player is on.
  */
 export function LevelSelectScreen() {
   const insets = useSafeAreaInsets();
@@ -102,6 +107,7 @@ export function LevelSelectScreen() {
   if (!section) return null;
 
   const look = BIOME_LOOKS[section.id];
+  const art = BIOME_ART[section.id];
   const indices = section.levelIndices;
   const count = indices.length;
   const width = Math.min(window.width, sc(440));
@@ -145,22 +151,22 @@ export function LevelSelectScreen() {
               const y = sc(nodeTop(row, count));
               const last = row === count - 1;
               const side = DECORATION_X[zig]?.[row % 2] ?? 0.12;
-              const picture = look.decorations[(row + biomeIndex) % look.decorations.length];
+              const picture = art.props[(row + biomeIndex) % art.props.length];
               return (
                 <View key={index}>
-                  {picture && (
-                    <Text
+                  {picture !== undefined && (
+                    <Image
                       accessible={false}
+                      source={picture}
                       style={[
                         styles.decoration,
                         {
-                          left: width * side - sc((DECORATION + 8) / 2),
-                          top: y + sc(TILE / 2 - DECORATION / 2 + (row % 3) * 6 - 6),
+                          // The top of the decoration's slab a little below the middle of its level's tile.
+                          left: width * side - sc(DECORATION_PLACE.anchorX),
+                          top: y + sc(TILE / 2 + 8 + (row % 3) * 5 - DECORATION_PLACE.anchorY),
                         },
                       ]}
-                    >
-                      {picture}
-                    </Text>
+                    />
                   )}
                   {!last &&
                     [0.3, 0.5, 0.7].map((t) => (
@@ -182,6 +188,7 @@ export function LevelSelectScreen() {
               );
             })}
           </View>
+          <FloatingIsland biome={section.id} width={BASE_ISLAND} />
           <View style={[styles.banner, { backgroundColor: look.accent }]}>
             <Text style={styles.bannerName}>{localize(section.name)}</Text>
             <Text style={styles.bannerStars}>
@@ -234,13 +241,7 @@ const styles = scaledStyles({
     overflow: 'hidden',
   },
   path: { position: 'relative' },
-  decoration: {
-    position: 'absolute',
-    fontSize: DECORATION,
-    lineHeight: DECORATION + 6,
-    width: DECORATION + 8,
-    textAlign: 'center',
-  },
+  decoration: { position: 'absolute', width: DECORATION, height: DECORATION_PLACE.height },
   dot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: '#d8ccb8' },
   dotDone: { backgroundColor: '#9fcf9d' },
   nodeSlot: { position: 'absolute', width: TILE },

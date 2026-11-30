@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { playSound } from '../audio/audio';
 import { localize } from '../i18n/language';
 import { BIOME_SECTIONS, LEVELS } from '../levels';
+import type { BiomeId } from '../levels/biomes';
 import { useGameStore } from '../store/gameStore';
 import {
   biomeProgress,
@@ -16,29 +17,34 @@ import {
   useProgressStore,
   type BiomeProgress,
 } from '../store/progressStore';
+import { islandPlace } from './biomeArt';
 import { BIOME_LOOKS, type BiomeLook } from './biomeLook';
 import { Button } from './Button';
 import { UNLOCK_ALL_LEVELS } from './devFlags';
-import { Appear, Avatar, ClimbingScroll } from './mapParts';
+import { Appear, ClimbingScroll, FloatingIsland } from './mapParts';
 import { sc, scaledStyles } from './scale';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
 
 /** Vertical distance between biomes on the path, and its zigzag (fractions of the width). */
-const ROW = 210;
-const ZIGZAG = [0.32, 0.68] as const;
-const TILE = 150;
-/** Room above the top biome for the player's block and for the locked note under each tile. */
-const PATH_TOP = 64;
-const PATH_BOTTOM = 70;
+const ROW = 190;
+const ZIGZAG = [0.27, 0.73] as const;
+/** Width of a biome's island: two side by side fit across a phone. */
+const ISLAND = 184;
+/** Where the middle of an island lands in its picture: the path runs from island to island through it. */
+const MIDDLE = islandPlace(ISLAND).anchorY;
+/** Room above the top biome for its "New biome!" badge, and below the bottom one for its name. */
+const PATH_TOP = 30;
+const PATH_BOTTOM = 76;
 
-/** Top of a biome tile on the path: the first biome at the bottom, the path climbs up. */
+/** Top of a biome's island on the path: the first biome at the bottom, the path climbs up. */
 function tileTop(row: number, count: number): number {
   return PATH_TOP + (count - 1 - row) * ROW;
 }
 
 function BiomeTile({
+  biome,
   look,
   name,
   progress,
@@ -47,6 +53,7 @@ function BiomeTile({
   lockedNote,
   onPress,
 }: {
+  biome: BiomeId;
   look: BiomeLook;
   name: string;
   progress: BiomeProgress;
@@ -66,26 +73,21 @@ function BiomeTile({
         playSound('tap');
         onPress();
       }}
-      style={({ pressed }) => [pressed && styles.pressed]}
+      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
-      <View style={[styles.tile, { backgroundColor: look.tint, borderColor: look.accent }, locked && styles.tileLocked]}>
-        <Text accessible={false} style={styles.picture}>
-          {look.decorations[0]}
-        </Text>
-        <Text style={[styles.name, { color: locked ? UI.muted : UI.ink }]}>{name}</Text>
-        <View style={[styles.pill, { backgroundColor: locked ? '#bdb09b' : look.accent }]}>
-          <Text style={styles.pillText}>
-            {locked ? '🔒' : `${STRINGS.biomeLevels(progress.completed, progress.total)}  ★ ${progress.stars}`}
-          </Text>
+      <FloatingIsland biome={biome} width={ISLAND} faded={locked} avatar={current} />
+      {complete && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>✓</Text>
         </View>
-        {complete && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>✓</Text>
-          </View>
-        )}
+      )}
+      <Text style={[styles.name, { color: locked ? UI.muted : UI.ink }]}>{name}</Text>
+      <View style={[styles.pill, { backgroundColor: locked ? '#bdb09b' : look.accent }]}>
+        <Text style={styles.pillText}>
+          {locked ? '🔒' : `${STRINGS.biomeLevels(progress.completed, progress.total)}  ★ ${progress.stars}`}
+        </Text>
       </View>
       {lockedNote && <Text style={styles.lockedNote}>{lockedNote}</Text>}
-      {current && <Avatar width={TILE} />}
     </Pressable>
   );
 }
@@ -169,8 +171,7 @@ export function BiomeMapScreen() {
   }, [open, seenBiomes, markBiomesSeen]);
 
   // The map opens at the biome the player is climbing, measured from the bottom where the climb starts.
-  const focus = sc(pathHeight - tileTop(current, count) - TILE / 2);
-
+  const focus = sc(pathHeight - tileTop(current, count) - MIDDLE);
 
   return (
     <View style={styles.screen}>
@@ -206,14 +207,15 @@ export function BiomeMapScreen() {
                       style={[
                         styles.dot,
                         unlocked[row + 1] && styles.dotOpen,
-                        { left: x + (nextX - x) * t - sc(5), top: y + sc(TILE / 2 - ROW * t - 5) },
+                        { left: x + (nextX - x) * t - sc(5), top: y + sc(MIDDLE - ROW * t - 5) },
                       ]}
                     />
                   ))}
-                <View style={[styles.slot, { left: x - sc(TILE / 2), top: y }]}>
+                <View style={[styles.slot, { left: x - sc(ISLAND / 2), top: y }]}>
                   <Appear delay={row * 110}>
                     <Unlocking active={!UNLOCK_ALL_LEVELS && !locked && row >= seenBiomes} color={look.accent}>
                       <BiomeTile
+                        biome={section.id}
                         look={look}
                         name={localize(section.name)}
                         progress={biomeProgress(row, completed)}
@@ -250,31 +252,16 @@ const styles = scaledStyles({
   path: { position: 'relative', alignSelf: 'center' },
   dot: { position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: '#d8ccb8' },
   dotOpen: { backgroundColor: '#9fcf9d' },
-  slot: { position: 'absolute', width: TILE, alignItems: 'center' },
+  slot: { position: 'absolute', width: ISLAND, alignItems: 'center' },
   pressed: { transform: [{ scale: 0.96 }] },
-  tile: {
-    width: TILE,
-    height: TILE,
-    borderRadius: 32,
-    borderWidth: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 5,
-  },
-  tileLocked: { opacity: 0.6 },
-  picture: { fontSize: 46, lineHeight: 54 },
-  name: { fontSize: 18, fontWeight: '900' },
-  pill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
+  tile: { width: ISLAND, alignItems: 'center' },
+  name: { fontSize: 18, fontWeight: '900', marginTop: 2 },
+  pill: { marginTop: 4, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
   pillText: { fontSize: 13, fontWeight: '800', color: '#ffffff' },
   badge: {
     position: 'absolute',
-    top: -8,
-    right: -8,
+    top: MIDDLE - 66,
+    right: 22,
     width: 30,
     height: 30,
     borderRadius: 15,
@@ -285,18 +272,19 @@ const styles = scaledStyles({
     borderColor: '#ffffff',
   },
   badgeText: { color: '#ffffff', fontSize: 14, fontWeight: '900' },
+  // A circle around the island's middle.
   ring: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    width: TILE,
-    height: TILE,
-    borderRadius: 32,
+    top: MIDDLE - ISLAND * 0.42,
+    left: ISLAND * 0.08,
+    width: ISLAND * 0.84,
+    height: ISLAND * 0.84,
+    borderRadius: ISLAND * 0.42,
     borderWidth: 6,
   },
   newBadge: {
     position: 'absolute',
-    top: -14,
+    top: MIDDLE - 84,
     alignSelf: 'center',
     paddingHorizontal: 12,
     paddingVertical: 4,
@@ -304,8 +292,8 @@ const styles = scaledStyles({
   },
   newBadgeText: { color: '#ffffff', fontSize: 13, fontWeight: '900' },
   lockedNote: {
-    marginTop: 8,
-    width: TILE + 60,
+    marginTop: 6,
+    width: ISLAND - 8,
     textAlign: 'center',
     fontSize: 13,
     fontWeight: '700',

@@ -1,0 +1,48 @@
+{
+  "island": {
+    "width": 720,
+    "height": 596,
+    "originX": 360,
+    "originY": 288
+  },
+  "prop": {
+    "width": 224,
+    "height": 277,
+    "originX": 112,
+    "originY": 168
+  },
+  "stands": {
+    "meadow": [
+      360,
+      330
+    ],
+    "winter": [
+      438,
+      372
+    ],
+    "desert": [
+      438,
+      372
+    ],
+    "jungle": [
+      321,
+      309
+    ],
+    "lagoon": [
+      360,
+      330
+    ],
+    "volcano": [
+      438,
+      372
+    ],
+    "space": [
+      360,
+      288
+    ]
+  },
+  "shadow": {
+    "width": 384,
+    "height": 96
+  }
+}

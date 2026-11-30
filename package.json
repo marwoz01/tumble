@@ -46,6 +46,7 @@
     "build:web": "expo export --platform web --output-dir dist-web",
     "e2e": "playwright test",
     "icons": "node scripts/make-icons.mjs",
+    "art": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/make-biome-art.mjs",
     "screenshots": "npm run build:web && node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/store-screenshots.mjs"
   },
   "private": true,

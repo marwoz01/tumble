@@ -39,6 +39,11 @@ A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameSto
   `COLORS` in a scene component. Decorations and weather per biome: `scenery.ts`, `decorationLayout.ts` (stays off the board,
   tall ones never in front of it, within the width the camera shows).
 - Maps climb from the bottom: the first biome and level 1 sit at the bottom, the screen opens at the player's spot.
+- Biome pictures of the menus (each biome's floating island on the world map and at the foot of its level map, its
+  decorations beside the level path) are rendered from the game's own models: `npm run art` (scenes in
+  `scripts/biomeArt.ts`, three.js in a local Chromium) writes `assets/biomes/*.png` and `frames.json` (sizes and anchors,
+  read by `src/ui/biomeArt.ts`). Never edit the PNGs by hand; re-run it after changing scenery, palettes or the island plans
+  (a test checks `frames.json` is current). Island maps are rectangles of land, like level boards.
 - Sounds and music are synthesized by `node scripts/make-sounds.mjs` (one loop per biome, 22 kHz); each biome's mechanic has
   its own sound (`mechanicSound`), the music follows the biome on screen (`musicBiomeFor`).
 - `src/ui/` — screens and overlays. `src/store/` — Zustand stores; the logical state changes instantly, the scene only animates queued `RollEvent`s.
