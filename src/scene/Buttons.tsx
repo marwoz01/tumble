@@ -6,7 +6,7 @@ import type { Cell, Level } from '../game/types';
 import { selectShownState, useGameStore } from '../store/gameStore';
 import { introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { useBiomeTheme } from './BiomeTheme';
+import { useBiomeTheme, useSignature } from './BiomeTheme';
 import { timeline } from './timeline';
 
 const AFTER_TILE = 0.1;
@@ -16,6 +16,7 @@ const PRESS_SPEED = 0.6;
 
 function Button({ cell, level }: { cell: Cell; level: Level }) {
   const { palette } = useBiomeTheme();
+  const wood = useSignature('switch');
   const group = useRef<Group>(null);
   const cap = useRef<Group>(null);
 
@@ -40,7 +41,7 @@ function Button({ cell, level }: { cell: Cell; level: Level }) {
       <group ref={cap} position={[0, UP, 0]}>
         <mesh castShadow receiveShadow>
           <cylinderGeometry args={[0.28, 0.3, 0.1, 32]} />
-          <meshStandardMaterial color={palette.switch} roughness={0.45} metalness={0.1} />
+          <meshStandardMaterial color={palette.switch} roughness={wood ? 0.9 : 0.45} metalness={wood ? 0 : 0.1} />
         </mesh>
         <mesh position={[0, 0.051, 0]}>
           <cylinderGeometry args={[0.14, 0.14, 0.005, 24]} />

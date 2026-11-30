@@ -4,7 +4,7 @@ import type { Group, MeshStandardMaterial } from 'three';
 import type { Cell, Level } from '../game/types';
 import { introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { useBiomeTheme } from './BiomeTheme';
+import { useBiomeTheme, useSignature } from './BiomeTheme';
 import { timeline } from './timeline';
 
 /** Seconds after its tile appears. */
@@ -12,6 +12,7 @@ const AFTER_TILE = 0.1;
 
 function Pad({ cell, level, phase }: { cell: Cell; level: Level; phase: number }) {
   const { palette } = useBiomeTheme();
+  const portal = useSignature('teleport');
   const group = useRef<Group>(null);
   const ring = useRef<Group>(null);
   const glow = useRef<MeshStandardMaterial>(null);
@@ -23,7 +24,7 @@ function Pad({ cell, level, phase }: { cell: Cell; level: Level; phase: number }
       ring.current.rotation.y = now * 1.6 + phase;
       ring.current.position.y = 0.05 + Math.sin(now * 3 + phase) * 0.02;
     }
-    if (glow.current) glow.current.emissiveIntensity = 0.55 + 0.35 * Math.sin(now * 4 + phase);
+    if (glow.current) glow.current.emissiveIntensity = (portal ? 1.1 : 0.55) + (portal ? 0.5 : 0.35) * Math.sin(now * 4 + phase);
   });
 
   return (
@@ -42,7 +43,13 @@ function Pad({ cell, level, phase }: { cell: Cell; level: Level; phase: number }
             castShadow
           >
             <boxGeometry args={[0.08, 0.06, 0.2]} />
-            <meshStandardMaterial color={palette.teleport} roughness={0.4} metalness={0.2} />
+            <meshStandardMaterial
+              color={palette.teleport}
+              roughness={portal ? 0.2 : 0.4}
+              metalness={portal ? 0.6 : 0.2}
+              emissive={portal ? palette.teleportGlow : '#000000'}
+              emissiveIntensity={portal ? 0.4 : 0}
+            />
           </mesh>
         ))}
       </group>

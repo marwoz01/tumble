@@ -4,7 +4,7 @@ import { DoubleSide, type Group, type Mesh, type MeshBasicMaterial } from 'three
 import type { Level } from '../game/types';
 import { easeOutCubic, introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { useBiomeTheme } from './BiomeTheme';
+import { useBiomeTheme, useSignature } from './BiomeTheme';
 import { timeline } from './timeline';
 
 const TILE_SIZE = 0.94;
@@ -17,6 +17,7 @@ const RING_SECONDS = 1.1;
 /** The hole, a stone lid with a coin mark while coins remain, and a light ring when the level is won. */
 export function Goal({ level, open }: { level: Level; open: boolean }) {
   const { palette } = useBiomeTheme();
+  const tomb = useSignature('coin');
   const root = useRef<Group>(null);
   const lid = useRef<Group>(null);
   const ring = useRef<Mesh>(null);
@@ -71,11 +72,11 @@ export function Goal({ level, open }: { level: Level; open: boolean }) {
         <group ref={lid}>
           <mesh position={[0, -0.04, 0]} receiveShadow>
             <boxGeometry args={[TILE_SIZE * 0.96, 0.08, TILE_SIZE * 0.96]} />
-            <meshStandardMaterial color={palette.goalLid} roughness={0.9} />
+            <meshStandardMaterial color={palette.goalLid} roughness={tomb ? 0.7 : 0.9} />
           </mesh>
           <mesh position={[0, 0.01, 0]}>
             <cylinderGeometry args={[0.2, 0.2, 0.03, 24]} />
-            <meshStandardMaterial color={palette.coin} metalness={0.5} roughness={0.35} />
+            <meshStandardMaterial color={palette.coin} metalness={tomb ? 0.9 : 0.5} roughness={tomb ? 0.15 : 0.35} />
           </mesh>
         </group>
       )}

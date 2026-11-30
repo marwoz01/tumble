@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { Color, DataTexture, SRGBColorSpace } from 'three';
 
+import type { Mechanic } from '../levels/mechanics';
 import { BIOME_THEMES, type BiomeTheme } from './biomeThemes';
 
 /**
@@ -15,6 +16,11 @@ export function BiomeThemeProvider({ theme, children }: { theme: BiomeTheme; chi
 
 export function useBiomeTheme(): BiomeTheme {
   return useContext(BiomeThemeContext);
+}
+
+/** Whether `mechanic` is the biome's own: then it is drawn in its full style (ice, gold, wood, rafts, lava, portals). */
+export function useSignature(mechanic: Mechanic): boolean {
+  return useContext(BiomeThemeContext).signature === mechanic;
 }
 
 const SKY_STEPS = 64;

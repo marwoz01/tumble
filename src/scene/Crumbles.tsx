@@ -4,7 +4,7 @@ import { Color, type Group, type Mesh } from 'three';
 import type { Cell, GameState, Level } from '../game/types';
 import { RESTORE_SECONDS, cellRandom, introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { useBiomeTheme } from './BiomeTheme';
+import { useBiomeTheme, useSignature } from './BiomeTheme';
 import type { ScenePalette } from './biomeThemes';
 import { timeline } from './timeline';
 
@@ -82,6 +82,7 @@ function fragmentsFor(cell: Cell, palette: ScenePalette): Fragment[] {
 
 function CrumbleTile({ cell, level, broken }: { cell: Cell; level: Level; broken: boolean }) {
   const { palette } = useBiomeTheme();
+  const ice = useSignature('crumble');
   const group = useRef<Group>(null);
   const pieces = useRef<(Mesh | null)[]>([]);
   const base = useRef<Mesh>(null);
@@ -148,7 +149,11 @@ function CrumbleTile({ cell, level, broken }: { cell: Cell; level: Level; broken
           receiveShadow
         >
           <boxGeometry args={[f.sizeX, f.height, f.sizeZ]} />
-          <meshStandardMaterial color={f.color} roughness={1} />
+          {ice ? (
+            <meshStandardMaterial color={f.color} roughness={0.12} metalness={0.1} transparent opacity={0.86} />
+          ) : (
+            <meshStandardMaterial color={f.color} roughness={1} />
+          )}
         </mesh>
       ))}
     </group>

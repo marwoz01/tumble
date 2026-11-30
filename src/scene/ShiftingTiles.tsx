@@ -6,7 +6,7 @@ import type { Cell, Level, TileKind } from '../game/types';
 import { selectTargetState, useGameStore } from '../store/gameStore';
 import { introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { useBiomeTheme } from './BiomeTheme';
+import { useBiomeTheme, useSignature } from './BiomeTheme';
 import { timeline } from './timeline';
 
 const TILE_SIZE = 0.94;
@@ -35,6 +35,8 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 
 function ShiftingTile({ cell, kind, level }: { cell: Cell; kind: ShiftingKind; level: Level }) {
   const { palette } = useBiomeTheme();
+  const lava = useSignature('rhythm') && !(kind === 'bridgeOn' || kind === 'bridgeOff');
+  const wood = useSignature('switch') && (kind === 'bridgeOn' || kind === 'bridgeOff');
   const group = useRef<Group>(null);
   const mesh = useRef<Mesh>(null);
   const material = useRef<MeshStandardMaterial>(null);
@@ -73,13 +75,20 @@ function ShiftingTile({ cell, kind, level }: { cell: Cell; kind: ShiftingKind; l
     tile.scale.set(size, height / TILE_HEIGHT, size);
     tile.position.y = top - height / 2;
     paint.color.lerpColors(colors.down, colors.up, e);
+    if (lava) paint.emissiveIntensity = 0.75 * e;
   });
 
   return (
     <group ref={group} position={[cell.x, 0, cell.z]} scale={0}>
       <mesh ref={mesh} position={[0, -TILE_HEIGHT / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[TILE_SIZE, TILE_HEIGHT, TILE_SIZE]} />
-        <meshStandardMaterial ref={material} color={BASE_COLOR[kind]} roughness={0.7} />
+        <meshStandardMaterial
+          ref={material}
+          color={palette[BASE_COLOR[kind]]}
+          emissive={lava ? palette[BASE_COLOR[kind]] : '#000000'}
+          emissiveIntensity={0}
+          roughness={wood ? 0.95 : lava ? 0.5 : 0.7}
+        />
       </mesh>
     </group>
   );
