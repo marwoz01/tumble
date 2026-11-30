@@ -53,13 +53,20 @@ export async function openMap(page: Page, biome = 'Łąka'): Promise<void> {
   await expect(page.getByText('Świat', { exact: true })).toHaveCount(0);
 }
 
-/** Saved progress before the app starts: these levels (by index into LEVELS) count as finished perfectly. */
-export async function seedProgress(page: Page, levels: readonly { id: string; minMoves: number }[]): Promise<void> {
+/**
+ * Saved progress before the app starts: these levels count as finished perfectly.
+ * Without `seenBiomes` it is saved as an older version, so the player has already seen every open biome.
+ */
+export async function seedProgress(
+  page: Page,
+  levels: readonly { id: string; minMoves: number }[],
+  options: { seenBiomes?: number } = {},
+): Promise<void> {
   const completed = Object.fromEntries(levels.map((level) => [level.id, { bestMoves: level.minMoves }]));
-  const saved = JSON.stringify({
-    state: { completed, hints: 3, wallet: 0, skin: 'classic', ownedSkins: [], gift: { lastDay: null, streak: 0 } },
-    version: 4,
-  });
+  const state = { completed, hints: 3, wallet: 0, skin: 'classic', ownedSkins: [], gift: { lastDay: null, streak: 0 } };
+  const saved = JSON.stringify(
+    options.seenBiomes === undefined ? { state, version: 4 } : { state: { ...state, seenBiomes: options.seenBiomes }, version: 5 },
+  );
   await page.addInitScript((value) => {
     if (!window.localStorage.getItem('tumble-progress')) window.localStorage.setItem('tumble-progress', value);
   }, saved);

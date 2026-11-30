@@ -1,12 +1,16 @@
 import { BIOME_SECTIONS, LEVELS } from '../../levels';
 import {
   biomeProgress,
+  finishedBiome,
   furthestOpenBiome,
   isBiomeUnlocked,
   isLevelOpen,
   levelsMissingToUnlock,
+  migrateProgress,
+  useProgressStore,
   type LevelProgress,
 } from '../progressStore';
+import { BIOME_COMPLETE_COINS, FIRST_WIN_COINS, PERFECT_BONUS_COINS } from '../rewards';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -82,5 +86,54 @@ describe('unlocking', () => {
   it('knows no biome outside the list', () => {
     expect(isBiomeUnlocked(-1, {})).toBe(false);
     expect(isBiomeUnlocked(BIOME_SECTIONS.length, {})).toBe(false);
+  });
+});
+
+describe('biome rewards', () => {
+  const store = () => useProgressStore.getState();
+  beforeEach(() => store().reset());
+
+  it('winning the last open level of a biome earns its skin and a coin bonus, once', () => {
+    const indices = BIOME_SECTIONS[1]?.levelIndices ?? [];
+    const levels = indices.flatMap((i) => LEVELS[i] ?? []);
+    for (const level of levels.slice(0, 9)) expect(store().recordWin(level.id, level.minMoves, level.minMoves).biomeSkin).toBeNull();
+    const last = levels[9];
+    if (!last) throw new Error('no level');
+    const before = store().wallet;
+    const reward = store().recordWin(last.id, last.minMoves, last.minMoves);
+    expect(reward.biomeSkin).toBe('frost');
+    expect(reward.coins).toBe(FIRST_WIN_COINS + PERFECT_BONUS_COINS + BIOME_COMPLETE_COINS);
+    expect(store().wallet).toBe(before + reward.coins);
+    expect(store().ownedSkins).toContain('frost');
+    expect(store().recordWin(last.id, last.minMoves, last.minMoves).biomeSkin).toBeNull();
+  });
+
+  it('finishedBiome only reports the win that completes a biome', () => {
+    const levels = (BIOME_SECTIONS[0]?.levelIndices ?? []).flatMap((i) => LEVELS[i] ?? []);
+    const nine = done(...first(0, 9));
+    const all = done(...first(0, 10));
+    const last = levels[9];
+    if (!last) throw new Error('no level');
+    expect(finishedBiome(last.id, nine, all)).toBe(0);
+    expect(finishedBiome(last.id, all, all)).toBeNull();
+  });
+
+  it('biome skins cannot be bought, even for free', () => {
+    useProgressStore.setState({ wallet: 10_000 });
+    expect(store().buySkin('frost', 0)).toBe(false);
+    expect(store().ownedSkins).not.toContain('frost');
+  });
+
+  it('a player from before biomes has seen every biome already open', () => {
+    const migrated = migrateProgress({ completed: done(...first(0, 10), ...first(1, 7)), wallet: 5 });
+    expect(migrated.seenBiomes).toBe(3);
+    expect(migrated.wallet).toBe(5);
+    expect(migrateProgress(undefined).seenBiomes).toBe(1);
+  });
+
+  it('remembers the biomes seen, never going back', () => {
+    store().markBiomesSeen(3);
+    store().markBiomesSeen(2);
+    expect(store().seenBiomes).toBe(3);
   });
 });

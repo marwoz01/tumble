@@ -1,4 +1,5 @@
 import type { Localized } from '../i18n/language';
+import type { BiomeId } from '../levels/biomes';
 import type { PatternId } from './patterns';
 
 /**
@@ -35,6 +36,8 @@ export interface Skin {
   readonly swatch: readonly string[];
   /** Hash (`codeHash`) of the code that unlocks this hidden skin. */
   readonly secretCode?: number;
+  /** Earned by finishing every level of this biome; cannot be bought. */
+  readonly biome?: BiomeId;
 }
 
 export const SKINS: readonly Skin[] = [
@@ -82,6 +85,37 @@ export const SKINS: readonly Skin[] = [
     emissiveIntensity: 0.25, rainbow: true, particles: 'sparkles',
     swatch: ['#ff4f6d', '#ffb23f', '#ffe14d', '#4fd97b', '#4fa8ff', '#9b6bff'],
   },
+  // Biome skins: the reward for finishing all ten levels of a biome.
+  {
+    id: 'meadow', name: { pl: 'Łąkowy', en: 'Meadow' }, cost: 0, color: '#70a842', metalness: 0, roughness: 0.85,
+    pattern: 'flowers', scale: 0.5, biome: 'meadow', swatch: ['#70a842', '#fad648', '#ffffff'],
+  },
+  {
+    id: 'frost', name: { pl: 'Szron', en: 'Frost' }, cost: 0, color: '#c4e4f6', metalness: 0.15, roughness: 0.15,
+    pattern: 'frost', scale: 0.5, particles: 'glints', biome: 'winter', swatch: ['#96c8e8', '#ecf8ff'],
+  },
+  {
+    id: 'sandstone', name: { pl: 'Piaskowiec', en: 'Sandstone' }, cost: 0, color: '#e0ac6c', metalness: 0, roughness: 0.9,
+    pattern: 'sandstone', scale: 0.45, biome: 'desert', swatch: ['#c4804e', '#ecc484', '#f2d6a0'],
+  },
+  {
+    id: 'leafy', name: { pl: 'Liściasty', en: 'Leafy' }, cost: 0, color: '#3a8c40', metalness: 0, roughness: 0.7,
+    pattern: 'leaves', scale: 0.55, biome: 'jungle', swatch: ['#184622', '#46963e', '#96ce78'],
+  },
+  {
+    id: 'lagoon', name: { pl: 'Laguna', en: 'Lagoon' }, cost: 0, color: '#28b2be', metalness: 0.1, roughness: 0.15,
+    pattern: 'lagoon', scale: 0.5, flow: [0.03, 0.05], particles: 'bubbles', biome: 'lagoon', swatch: ['#16809a', '#28b2be', '#78dcd6'],
+  },
+  {
+    id: 'magma', name: { pl: 'Magma', en: 'Magma' }, cost: 0, color: '#2a1e1c', metalness: 0.1, roughness: 0.6,
+    pattern: 'magma', scale: 0.5, emissive: '#ffffff', emissiveIntensity: 1.6, pulse: 2, light: '#ff6a1f',
+    particles: 'embers', biome: 'volcano', swatch: ['#1e1818', '#ff7814', '#ffdc78'],
+  },
+  {
+    id: 'aurora', name: { pl: 'Zorza', en: 'Aurora' }, cost: 0, color: '#0a0c22', metalness: 0.2, roughness: 0.35,
+    pattern: 'aurora', scale: 0.55, emissive: '#ffffff', emissiveIntensity: 1.3, pulse: 1.5, flow: [0.02, 0],
+    particles: 'sparkles', biome: 'space', swatch: ['#0a0c22', '#1edc96', '#aa5af0'],
+  },
   {
     id: 'leopard', name: { pl: 'Panterka', en: 'Leopard' }, cost: 0, color: '#d9a441', metalness: 0, roughness: 0.8,
     pattern: 'leopard', scale: 0.45, secretCode: 546366055, swatch: ['#d9a441', '#2e1e14'],
@@ -126,7 +160,13 @@ export function visibleSkins(secretsFound: readonly string[]): Skin[] {
   return SKINS.filter((skin) => skin.secretCode === undefined || secretsFound.includes(skin.id));
 }
 
-/** Free skins, bought skins and found secret skins can be worn. */
+/** Free skins, bought skins, found secret skins and earned biome skins can be worn. */
 export function isSkinOwned(skin: Skin, owned: readonly string[]): boolean {
-  return skin.cost === 0 && skin.secretCode === undefined ? true : owned.includes(skin.id);
+  const free = skin.cost === 0 && skin.secretCode === undefined && skin.biome === undefined;
+  return free || owned.includes(skin.id);
+}
+
+/** The skin a biome awards when all its levels are done. */
+export function skinForBiome(biome: BiomeId): Skin | null {
+  return SKINS.find((skin) => skin.biome === biome) ?? null;
 }

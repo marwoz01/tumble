@@ -12,6 +12,8 @@ import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { CoinIcon, WalletPill } from './Wallet';
+import { localize } from '../i18n/language';
+import { skinById } from '../scene/skins';
 
 /** Let the confetti fly for a moment before the card covers the board. */
 const CARD_DELAY_MS = 550;
@@ -200,6 +202,9 @@ export function WinOverlay() {
                 </View>
               )}
               {reward.hints > 0 && <Text style={styles.earned}>{STRINGS.hintEarned}</Text>}
+              {reward.biomeSkin && (
+                <Text style={styles.skinEarned}>{STRINGS.biomeSkinEarned(localize(skinById(reward.biomeSkin).name))}</Text>
+              )}
             </Animated.View>
           )}
           <Animated.View
@@ -301,6 +306,7 @@ const styles = scaledStyles({
   payoutRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   payoutCoins: { fontSize: 28, fontWeight: '900', color: UI.coin },
   earned: { fontSize: 14, fontWeight: '700', color: UI.success, textAlign: 'center' },
+  skinEarned: { fontSize: 16, fontWeight: '900', color: UI.accent, textAlign: 'center', marginTop: 4 },
   actions: { flexDirection: 'row', gap: 12, marginTop: 8 },
   walletSlot: { position: 'absolute', right: 16 },
   flying: { position: 'absolute', left: 0, top: 0 },

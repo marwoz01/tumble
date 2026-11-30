@@ -1,8 +1,9 @@
-import { SKINS, codeHash, isSkinOwned, skinById, skinForCode, visibleSkins } from '../skins';
+import { BIOMES } from '../../levels/biomes';
+import { SKINS, codeHash, isSkinOwned, skinById, skinForBiome, skinForCode, visibleSkins } from '../skins';
 
 describe('skins', () => {
   it('have unique ids, the first is free and costs only go up', () => {
-    const regular = SKINS.filter((s) => s.secretCode === undefined);
+    const regular = SKINS.filter((s) => s.secretCode === undefined && s.biome === undefined);
     expect(new Set(SKINS.map((s) => s.id)).size).toBe(SKINS.length);
     expect(regular[0]?.cost).toBe(0);
     regular.forEach((skin, i) => {
@@ -52,3 +53,22 @@ describe('skins', () => {
     });
   });
 });
+
+describe('biome skins', () => {
+  it('every biome has exactly one skin, with a pattern no other skin uses', () => {
+    for (const biome of BIOMES) {
+      const skin = skinForBiome(biome.id);
+      expect(skin?.biome).toBe(biome.id);
+      expect(SKINS.filter((s) => s.biome === biome.id)).toHaveLength(1);
+      expect(SKINS.filter((s) => s.pattern === skin?.pattern)).toHaveLength(1);
+    }
+  });
+
+  it('is not owned until earned', () => {
+    const frost = skinForBiome('winter');
+    if (!frost) throw new Error('no winter skin');
+    expect(isSkinOwned(frost, [])).toBe(false);
+    expect(isSkinOwned(frost, ['frost'])).toBe(true);
+  });
+});
+

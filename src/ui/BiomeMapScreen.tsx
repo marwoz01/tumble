@@ -1,5 +1,14 @@
-import { useRef } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  useWindowDimensions,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
@@ -12,6 +21,7 @@ import {
   furthestOpenBiome,
   isBiomeUnlocked,
   levelsMissingToUnlock,
+  openBiomeCount,
   useProgressStore,
   type BiomeProgress,
 } from '../store/progressStore';
@@ -89,6 +99,56 @@ function BiomeTile({
   );
 }
 
+/** How long the unlock celebration runs before the biome counts as seen. */
+const UNLOCK_MS = 1700;
+
+/** A biome that has just opened: it pops, wiggles and shines once, with a "New biome!" badge. */
+function Unlocking({ active, color, children }: { active: boolean; color: string; children: ReactNode }) {
+  const [pop] = useState(() => new Animated.Value(active ? 0 : 1));
+  useEffect(() => {
+    if (!active) return;
+    const animation = Animated.sequence([
+      Animated.delay(350),
+      Animated.timing(pop, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    ]);
+    const sound = setTimeout(() => playSound('gift'), 400);
+    animation.start();
+    return () => {
+      clearTimeout(sound);
+      animation.stop();
+    };
+  }, [active, pop]);
+  if (!active) return <>{children}</>;
+  return (
+    <View>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.ring,
+          {
+            borderColor: color,
+            opacity: pop.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.9, 0] }),
+            transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.6] }) }],
+          },
+        ]}
+      />
+      <Animated.View
+        style={{
+          transform: [
+            { scale: pop.interpolate({ inputRange: [0, 0.3, 0.6, 1], outputRange: [1, 1.18, 0.96, 1] }) },
+            { rotate: pop.interpolate({ inputRange: [0, 0.15, 0.3, 0.45, 1], outputRange: ['0deg', '-6deg', '6deg', '-3deg', '0deg'] }) },
+          ],
+        }}
+      >
+        {children}
+      </Animated.View>
+      <Animated.View pointerEvents="none" style={[styles.newBadge, { backgroundColor: color, opacity: pop }]}>
+        <Text style={styles.newBadgeText}>{STRINGS.newBiome}</Text>
+      </Animated.View>
+    </View>
+  );
+}
+
 /**
  * The world map: the biomes on a path that climbs from the bottom (the first biome) to the top (the last one).
  * A biome opens once enough levels of the previous one are completed; tapping an open one shows its levels.
@@ -100,6 +160,8 @@ export function BiomeMapScreen() {
   const wallet = useProgressStore((s) => s.wallet);
   const showHome = useGameStore((s) => s.showHome);
   const showBiome = useGameStore((s) => s.showBiome);
+  const seenBiomes = useProgressStore((s) => s.seenBiomes);
+  const markBiomesSeen = useProgressStore((s) => s.markBiomesSeen);
   const scroll = useRef<ScrollViewInstance>(null);
   const scrolled = useRef(false);
   const viewport = useRef(0);
@@ -110,6 +172,14 @@ export function BiomeMapScreen() {
   const unlocked = BIOME_SECTIONS.map((_, index) => UNLOCK_ALL_LEVELS || isBiomeUnlocked(index, completed));
   const current = UNLOCK_ALL_LEVELS ? count - 1 : furthestOpenBiome(completed);
   const pathHeight = PATH_TOP + count * ROW + PATH_BOTTOM;
+  const open = openBiomeCount(completed);
+
+  // Once the celebration of newly opened biomes has played, remember them as seen.
+  useEffect(() => {
+    if (UNLOCK_ALL_LEVELS || open <= seenBiomes) return;
+    const timer = setTimeout(() => markBiomesSeen(open), UNLOCK_MS);
+    return () => clearTimeout(timer);
+  }, [open, seenBiomes, markBiomesSeen]);
 
   /** Once both sizes are known, scroll so the current biome sits in the middle of the screen. */
   const openAtCurrent = () => {
@@ -172,15 +242,17 @@ export function BiomeMapScreen() {
                   ))}
                 <View style={[styles.slot, { left: x - sc(TILE / 2), top: y }]}>
                   <Appear delay={Math.min(Math.abs(row - current), 4) * 90}>
-                    <BiomeTile
-                      look={look}
-                      name={localize(section.name)}
-                      progress={biomeProgress(row, completed)}
-                      locked={locked}
-                      current={row === current}
-                      lockedNote={lockedNote}
-                      onPress={() => showBiome(row)}
-                    />
+                    <Unlocking active={!UNLOCK_ALL_LEVELS && !locked && row >= seenBiomes} color={look.accent}>
+                      <BiomeTile
+                        look={look}
+                        name={localize(section.name)}
+                        progress={biomeProgress(row, completed)}
+                        locked={locked}
+                        current={row === current}
+                        lockedNote={lockedNote}
+                        onPress={() => showBiome(row)}
+                      />
+                    </Unlocking>
                   </Appear>
                 </View>
               </View>
@@ -245,6 +317,24 @@ const styles = scaledStyles({
     borderColor: '#ffffff',
   },
   badgeText: { color: '#ffffff', fontSize: 14, fontWeight: '900' },
+  ring: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: TILE,
+    height: TILE,
+    borderRadius: 32,
+    borderWidth: 6,
+  },
+  newBadge: {
+    position: 'absolute',
+    top: -14,
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  newBadgeText: { color: '#ffffff', fontSize: 13, fontWeight: '900' },
   lockedNote: {
     marginTop: 8,
     width: TILE + 60,

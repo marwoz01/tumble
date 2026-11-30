@@ -10,6 +10,8 @@ export const PERFECT_BONUS_COINS = 15;
 /** Every later win. */
 export const REPLAY_COINS = 2;
 export const HINT_PRICE = 60;
+/** Finishing every level of a biome (on top of its skin). */
+export const BIOME_COMPLETE_COINS = 150;
 
 export interface Reward {
   readonly coins: number;
@@ -19,6 +21,8 @@ export interface Reward {
 export interface WinReward extends Reward {
   readonly firstWin: boolean;
   readonly firstPerfect: boolean;
+  /** The biome skin this win earned (it finished the biome's last level), or null. */
+  readonly biomeSkin: string | null;
 }
 
 /** What a win pays, given what the player had achieved on that level before. */
@@ -26,7 +30,7 @@ export function winReward(previousBest: number | undefined, moves: number, minMo
   const firstWin = previousBest === undefined;
   const firstPerfect = moves <= minMoves && (previousBest === undefined || previousBest > minMoves);
   const coins = (firstWin ? FIRST_WIN_COINS : REPLAY_COINS) + (firstPerfect ? PERFECT_BONUS_COINS : 0);
-  return { coins, hints: firstPerfect ? 1 : 0, firstWin, firstPerfect };
+  return { coins, hints: firstPerfect ? 1 : 0, firstWin, firstPerfect, biomeSkin: null };
 }
 
 /** Daily gift: a 7-day cycle; missing a day starts again from day 1. */

@@ -11,7 +11,10 @@ import { createRandom } from '../game/random';
 const SIZE = 128;
 const TAU = Math.PI * 2;
 
-export type PatternId = 'leopard' | 'zebra' | 'neon' | 'water' | 'marble' | 'fire' | 'galaxy' | 'glow';
+export type PatternId =
+  | 'leopard' | 'zebra' | 'neon' | 'water' | 'marble' | 'fire' | 'galaxy' | 'glow'
+  // biome skins
+  | 'flowers' | 'frost' | 'sandstone' | 'leaves' | 'lagoon' | 'magma' | 'aurora';
 
 type Rgb = readonly [number, number, number];
 
@@ -251,7 +254,173 @@ function glow(): Painted {
   );
 }
 
-const PAINTERS: Readonly<Record<PatternId, () => Painted>> = { leopard, zebra, neon, water, marble, fire, galaxy, glow };
+// ----- biome skins: earned by finishing every level of a biome -----
+
+/** Distances to the nearest and second-nearest of `points` (tiling), for cell patterns (frost, magma). */
+function cellular(points: readonly { x: number; z: number }[], x: number, z: number): [number, number] {
+  let first = Infinity;
+  let second = Infinity;
+  for (const p of points) {
+    const d = Math.hypot(wrap(x - p.x), wrap(z - p.z));
+    if (d < first) {
+      second = first;
+      first = d;
+    } else if (d < second) second = d;
+  }
+  return [first, second];
+}
+
+/** Meadow: grass dotted with little flowers. */
+function flowers(): Painted {
+  const random = createRandom(31);
+  const GRASS: readonly Rgb[] = [[86, 140, 52], [112, 168, 66], [140, 190, 84]];
+  const PETALS: readonly Rgb[] = [[255, 255, 255], [250, 214, 72], [242, 140, 177], [180, 150, 240]];
+  const CENTER: Rgb = [246, 190, 40];
+  const blooms = Array.from({ length: 26 }, () => ({
+    x: random() * SIZE,
+    z: random() * SIZE,
+    radius: 3 + random() * 2.5,
+    petal: PETALS[Math.floor(random() * PETALS.length)] ?? PETALS[0] ?? [255, 255, 255],
+    turn: random() * TAU,
+  }));
+  const grass = makeFbm(32, 8, 3);
+  return paint((x, z) => {
+    let color = ramp(GRASS, grass(x, z));
+    for (const b of blooms) {
+      const dx = wrap(x - b.x);
+      const dz = wrap(z - b.z);
+      const d = Math.hypot(dx, dz);
+      if (d > b.radius + 1) continue;
+      const petals = 0.6 + 0.4 * Math.cos((Math.atan2(dz, dx) + b.turn) * 5);
+      if (d < b.radius * 0.35) color = CENTER;
+      else if (d < b.radius * petals) color = b.petal;
+    }
+    return color;
+  });
+}
+
+/** Winter: icy facets with bright edges and glints. */
+function frost(): Painted {
+  const random = createRandom(41);
+  const points = Array.from({ length: 22 }, () => ({ x: random() * SIZE, z: random() * SIZE }));
+  const ICE: readonly Rgb[] = [[150, 200, 232], [196, 228, 246], [236, 248, 255]];
+  const shade = makeNoise(42, 4);
+  const glints = Array.from({ length: 30 }, () => ({ x: random() * SIZE, z: random() * SIZE }));
+  return paint((x, z) => {
+    const [first, second] = cellular(points, x, z);
+    const edge = clamp01(1 - (second - first) / 3);
+    let color = mix(ramp(ICE, 0.2 + shade(x, z) * 0.5), [255, 255, 255], edge * 0.85);
+    for (const g of glints) if (Math.hypot(wrap(x - g.x), wrap(z - g.z)) < 1.2) color = [255, 255, 255];
+    return color;
+  });
+}
+
+/** Desert: wind-carved layers of sandstone. */
+function sandstone(): Painted {
+  const LAYERS: readonly Rgb[] = [[214, 160, 98], [236, 196, 132], [196, 128, 78], [242, 214, 160], [222, 172, 108]];
+  const warp = makeFbm(51, 4, 3);
+  const grain = makeNoise(52, 32);
+  return paint((x, z) => {
+    const t = (z / SIZE) * 3 + warp(x, z) * 1.2;
+    const band = t - Math.floor(t);
+    return mix(ramp(LAYERS, band), [255, 236, 200], (grain(x, z) - 0.5) * 0.25);
+  });
+}
+
+/** Jungle: overlapping leaves with pale veins. */
+function leaves(): Painted {
+  const random = createRandom(61);
+  const BACK: Rgb = [24, 70, 34];
+  const LEAF: readonly Rgb[] = [[46, 120, 52], [70, 150, 64], [36, 98, 46]];
+  const VEIN: Rgb = [150, 206, 120];
+  const blades = Array.from({ length: 30 }, () => ({
+    x: random() * SIZE,
+    z: random() * SIZE,
+    length: 14 + random() * 10,
+    width: 5 + random() * 3,
+    angle: random() * TAU,
+    tone: LEAF[Math.floor(random() * LEAF.length)] ?? LEAF[0] ?? [46, 120, 52],
+  }));
+  return paint((x, z) => {
+    let color = BACK;
+    for (const b of blades) {
+      const dx = wrap(x - b.x);
+      const dz = wrap(z - b.z);
+      const along = dx * Math.cos(b.angle) + dz * Math.sin(b.angle);
+      const across = -dx * Math.sin(b.angle) + dz * Math.cos(b.angle);
+      const half = b.width * Math.sqrt(Math.max(0, 1 - (along / b.length) ** 2));
+      if (Math.abs(along) > b.length || Math.abs(across) > half) continue;
+      color = Math.abs(across) < 0.7 ? VEIN : mix(b.tone, [0, 0, 0], (Math.abs(across) / Math.max(1, half)) * 0.3);
+    }
+    return color;
+  });
+}
+
+/** Lagoon: turquoise water with bright, rippling light. */
+function lagoon(): Painted {
+  const WATER: readonly Rgb[] = [[22, 128, 150], [40, 178, 190], [120, 220, 214]];
+  const deep = makeFbm(71, 4, 3);
+  const ripple = makeFbm(72, 8, 2);
+  return paint((x, z) => {
+    const base = ramp(WATER, deep(x, z));
+    const light = 1 - Math.abs(Math.sin(ripple(x, z) * TAU * 3));
+    return mix(base, [240, 255, 250], light ** 6 * 0.9);
+  });
+}
+
+/** Volcano: dark basalt split by glowing magma. */
+function magma(): Painted {
+  const random = createRandom(81);
+  const points = Array.from({ length: 18 }, () => ({ x: random() * SIZE, z: random() * SIZE }));
+  const ROCK: readonly Rgb[] = [[30, 24, 24], [52, 40, 38], [70, 56, 50]];
+  const HOT: readonly Rgb[] = [[200, 40, 10], [255, 120, 20], [255, 220, 120]];
+  const shade = makeNoise(82, 8);
+  const crack = (x: number, z: number) => {
+    const [first, second] = cellular(points, x, z);
+    return clamp01(1 - (second - first) / 2.5);
+  };
+  return paint(
+    (x, z) => {
+      const c = crack(x, z);
+      return c > 0.2 ? ramp(HOT, c) : ramp(ROCK, shade(x, z));
+    },
+    (x, z) => {
+      const c = crack(x, z);
+      return c > 0.2 ? ramp(HOT, c) : [0, 0, 0];
+    },
+  );
+}
+
+/** Space: green and violet aurora curtains over a starry sky. */
+function aurora(): Painted {
+  const random = createRandom(91);
+  const SKY: Rgb = [10, 12, 34];
+  const CURTAIN: readonly Rgb[] = [[30, 220, 150], [80, 200, 240], [170, 90, 240]];
+  const flow = makeFbm(92, 4, 2);
+  const stars = Array.from({ length: 40 }, () => ({ x: random() * SIZE, z: random() * SIZE, size: 0.6 + random() * 0.8 }));
+  const glow = (x: number, z: number): [number, Rgb] => {
+    const wave = Math.sin((x / SIZE) * TAU * 2 + flow(x, z) * 6);
+    const strength = clamp01(1 - Math.abs(z / SIZE - 0.5 - wave * 0.2) * 4) ** 2;
+    return [strength, ramp(CURTAIN, flow(x, z))];
+  };
+  return paint(
+    (x, z) => {
+      const [strength, tint] = glow(x, z);
+      let color = mix(SKY, tint, strength);
+      for (const s of stars) if (Math.hypot(wrap(x - s.x), wrap(z - s.z)) < s.size) color = [255, 255, 255];
+      return color;
+    },
+    (x, z) => {
+      const [strength, tint] = glow(x, z);
+      return mix([0, 0, 0], tint, strength);
+    },
+  );
+}
+
+const PAINTERS: Readonly<Record<PatternId, () => Painted>> = {
+  leopard, zebra, neon, water, marble, fire, galaxy, glow,
+  flowers, frost, sandstone, leaves, lagoon, magma, aurora,
+};
 const painted = new Map<PatternId, Painted>();
 
 function texture(pixels: Uint8Array, repeatX: number, repeatY: number, srgb: boolean): Texture {

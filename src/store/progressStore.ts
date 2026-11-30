@@ -3,9 +3,19 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Level } from '../game/types';
-import { BIOME_SECTIONS, LEVELS, biomeIndexOfLevel } from '../levels';
-import { LEVELS_TO_UNLOCK_NEXT_BIOME, MAX_OPEN_UNFINISHED } from '../levels/biomes';
-import { HINT_PRICE, NO_GIFT_PROGRESS, claimGift, winReward, type GiftProgress, type Reward, type WinReward } from './rewards';
+import { BIOME_SECTIONS, LEVELS, biomeIndexOfLevel, levelIndexById } from '../levels';
+import { BIOMES, LEVELS_TO_UNLOCK_NEXT_BIOME, MAX_OPEN_UNFINISHED } from '../levels/biomes';
+import { skinById, skinForBiome } from '../scene/skins';
+import {
+  BIOME_COMPLETE_COINS,
+  HINT_PRICE,
+  NO_GIFT_PROGRESS,
+  claimGift,
+  winReward,
+  type GiftProgress,
+  type Reward,
+  type WinReward,
+} from './rewards';
 
 export interface LevelProgress {
   readonly bestMoves: number;
@@ -25,6 +35,8 @@ interface ProgressState {
   /** Skins bought or found with a secret code. */
   readonly ownedSkins: readonly string[];
   readonly gift: GiftProgress;
+  /** How many biomes the player has seen open on the world map (newer ones get an unlock animation). */
+  readonly seenBiomes: number;
   /** Records a completed level and pays its reward. */
   readonly recordWin: (levelId: string, moves: number, minMoves: number) => WinReward;
   /** Takes one hint; false when none are left. */
@@ -37,6 +49,8 @@ interface ProgressState {
   readonly unlockSecret: (skinId: string) => void;
   /** Claims today's daily gift (`today` from `dayNumber`); null if already claimed. */
   readonly claimDailyGift: (today: number) => Reward | null;
+  /** The world map showed the biomes open so far. */
+  readonly markBiomesSeen: (count: number) => void;
   readonly reset: () => void;
 }
 
@@ -47,6 +61,7 @@ const INITIAL = {
   skin: DEFAULT_SKIN,
   ownedSkins: [],
   gift: NO_GIFT_PROGRESS,
+  seenBiomes: 1,
 } as const;
 
 export const useProgressStore = create<ProgressState>()(
@@ -54,13 +69,21 @@ export const useProgressStore = create<ProgressState>()(
     (set, get) => ({
       ...INITIAL,
       recordWin: (levelId, moves, minMoves) => {
-        const previous = get().completed[levelId];
-        const reward = winReward(previous?.bestMoves, moves, minMoves);
+        const before = get().completed;
+        const previous = before[levelId];
+        const base = winReward(previous?.bestMoves, moves, minMoves);
         const bestMoves = previous ? Math.min(previous.bestMoves, moves) : moves;
+        const completed = { ...before, [levelId]: { bestMoves } };
+        const finished = finishedBiome(levelId, before, completed);
+        const skin = finished === null ? null : skinForBiome(BIOMES[finished]?.id ?? 'meadow');
+        const reward: WinReward = skin
+          ? { ...base, coins: base.coins + BIOME_COMPLETE_COINS, biomeSkin: skin.id }
+          : base;
         set((state) => ({
-          completed: { ...state.completed, [levelId]: { bestMoves } },
+          completed,
           hints: state.hints + reward.hints,
           wallet: state.wallet + reward.coins,
+          ownedSkins: skin && !state.ownedSkins.includes(skin.id) ? [...state.ownedSkins, skin.id] : state.ownedSkins,
         }));
         return reward;
       },
@@ -75,6 +98,8 @@ export const useProgressStore = create<ProgressState>()(
         return true;
       },
       buySkin: (skinId, cost) => {
+        // Biome skins are earned, never sold.
+        if (skinById(skinId).biome !== undefined) return false;
         const { wallet, ownedSkins } = get();
         if (ownedSkins.includes(skinId)) return true;
         if (wallet < cost) return false;
@@ -94,19 +119,25 @@ export const useProgressStore = create<ProgressState>()(
         }));
         return claimed.reward;
       },
+      markBiomesSeen: (count) => set((state) => (count > state.seenBiomes ? { seenBiomes: count } : state)),
       reset: () => set(INITIAL),
     }),
     {
       name: 'tumble-progress',
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ completed, hints, wallet, skin, ownedSkins, gift }) => ({ completed, hints, wallet, skin, ownedSkins, gift }),
-      // v1: completed; v2: + hints, skin; v3: + secrets; v4: wallet, owned skins (secrets included), daily gift.
-      migrate: (persisted) => {
-        const old = (persisted ?? {}) as { secrets?: readonly string[] } & Partial<typeof INITIAL>;
-        const { secrets, ...rest } = old;
-        return { ...INITIAL, ...rest, ownedSkins: [...(rest.ownedSkins ?? []), ...(secrets ?? [])] };
-      },
+      partialize: ({ completed, hints, wallet, skin, ownedSkins, gift, seenBiomes }) => ({
+        completed,
+        hints,
+        wallet,
+        skin,
+        ownedSkins,
+        gift,
+        seenBiomes,
+      }),
+      // v1: completed; v2: + hints, skin; v3: + secrets; v4: wallet, owned skins (secrets included), daily gift;
+      // v5: biomes seen open (a migrated player has seen every biome already open: no animation for them).
+      migrate: (persisted) => migrateProgress(persisted),
     },
   ),
 );
@@ -138,6 +169,40 @@ export function isBiomeUnlocked(biomeIndex: number, completed: Readonly<Record<s
   if (biomeIndex === 0) return true;
   if (biomeIndex < 0 || biomeIndex >= BIOME_SECTIONS.length) return false;
   return biomeProgress(biomeIndex - 1, completed).completed >= LEVELS_TO_UNLOCK_NEXT_BIOME;
+}
+
+/** The biome (index into BIOMES) that winning `levelId` finishes: all its levels done now, not before; else null. */
+export function finishedBiome(
+  levelId: string,
+  before: Readonly<Record<string, LevelProgress>>,
+  after: Readonly<Record<string, LevelProgress>>,
+): number | null {
+  const index = levelIndexById(levelId);
+  if (index < 0) return null;
+  const biome = biomeIndexOfLevel(index);
+  const done = (completed: Readonly<Record<string, LevelProgress>>) => {
+    const progress = biomeProgress(biome, completed);
+    return progress.total > 0 && progress.completed === progress.total;
+  };
+  return !done(before) && done(after) ? biome : null;
+}
+
+/** How many biomes are open (they open in order). */
+export function openBiomeCount(completed: Readonly<Record<string, LevelProgress>>): number {
+  return furthestOpenBiome(completed) + 1;
+}
+
+/** Saved progress of any older version, brought up to date. */
+export function migrateProgress(persisted: unknown) {
+  const old = (persisted ?? {}) as { secrets?: readonly string[] } & Partial<typeof INITIAL>;
+  const { secrets, ...rest } = old;
+  const completed = rest.completed ?? {};
+  return {
+    ...INITIAL,
+    ...rest,
+    ownedSkins: [...(rest.ownedSkins ?? []), ...(secrets ?? [])],
+    seenBiomes: rest.seenBiomes ?? openBiomeCount(completed),
+  };
 }
 
 /** The biome the player is climbing: the furthest open one. */

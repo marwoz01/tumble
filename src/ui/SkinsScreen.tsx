@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
 import { localize } from '../i18n/language';
+import { BIOMES } from '../levels/biomes';
 import { SkinPreview } from '../scene/SkinPreview';
 import { isSkinOwned, skinById, skinForCode, visibleSkins, type Skin } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
@@ -82,7 +83,10 @@ export function SkinsScreen() {
     <Button label={STRINGS.wearing} disabled onPress={() => undefined} />
   );
   if (previewOwned && !wearing) action = <Button label={STRINGS.wear} variant="primary" onPress={() => setSkin(preview.id)} />;
-  if (!previewOwned) {
+  const previewBiome = BIOMES.find((biome) => biome.id === preview.biome);
+  if (!previewOwned && previewBiome) {
+    action = <Button label={STRINGS.biomeSkinLocked(localize(previewBiome.name))} disabled onPress={() => undefined} />;
+  } else if (!previewOwned) {
     action =
       wallet >= preview.cost ? (
         <Button label={STRINGS.buy(preview.cost)} variant="primary" onPress={() => buySkin(preview.id, preview.cost) && playSound('purchase')} />
@@ -150,7 +154,7 @@ export function SkinsScreen() {
                 {localize(skin.name)}
               </Text>
               <Text style={[styles.cost, active && styles.costActive]}>
-                {active ? '✓' : has ? ' ' : STRINGS.skinCost(skin.cost)}
+                {active ? '✓' : has ? ' ' : skin.biome ? '🏆' : STRINGS.skinCost(skin.cost)}
               </Text>
             </Pressable>
           );

@@ -32,9 +32,32 @@ test('"Next" after the last level of a biome leads to the world map', async ({ p
   if (!last) throw new Error('no level 10');
   await play(page, solve(last) ?? []);
   await expect(page.getByText('Udało się!')).toBeVisible();
+  // Finishing every level of the meadow earns its skin.
+  await expect(page.getByText('Nowa skórka: Łąkowy!')).toBeVisible();
   await page.getByRole('button', { name: 'Dalej' }).click();
   await expect(page.getByText('Świat', { exact: true })).toBeVisible();
   await expect(biomeButton(page, 'Zima')).toBeEnabled();
+  expect(await page.evaluate(() => window.tumble?.progress.getState().ownedSkins)).toContain('meadow');
+});
+
+test('biome skins are earned, not bought', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: 'Skórki' }).click();
+  await page.getByRole('button', { name: 'Szron' }).click();
+  await expect(page.getByRole('button', { name: 'Ukończ: Zima' })).toBeDisabled();
+});
+
+test('a newly opened biome celebrates once, and not again after a reload', async ({ page }) => {
+  await seedProgress(page, firstLevels(0, 7), { seenBiomes: 1 });
+  await openApp(page);
+  await openWorld(page);
+  await expect(page.getByText('Nowy biom!', { exact: true })).toBeVisible();
+  await page.waitForFunction(() => window.tumble?.progress.getState().seenBiomes === 2, undefined, { timeout: 10_000 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Zamknij' }).click();
+  await openWorld(page);
+  await expect(biomeButton(page, 'Zima')).toBeEnabled();
+  await expect(page.getByText('Nowy biom!', { exact: true })).toHaveCount(0);
 });
 
 test('back leads from a level to its biome, then to the world map, then home', async ({ page }) => {
