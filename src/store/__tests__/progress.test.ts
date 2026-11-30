@@ -1,0 +1,73 @@
+import { BIOME_SECTIONS, LEVELS } from '../../levels';
+import { biomeProgress, isBiomeUnlocked, isLevelOpen, levelsMissingToUnlock, type LevelProgress } from '../progressStore';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+/** Completed levels by (biome, position within the biome). */
+function done(...cells: readonly [number, number][]): Record<string, LevelProgress> {
+  const completed: Record<string, LevelProgress> = {};
+  for (const [biome, position] of cells) {
+    const index = BIOME_SECTIONS[biome]?.levelIndices[position];
+    const level = index === undefined ? undefined : LEVELS[index];
+    if (!level) throw new Error(`no level ${biome}/${position}`);
+    completed[level.id] = { bestMoves: level.minMoves };
+  }
+  return completed;
+}
+
+const first = (biome: number, count: number) => Array.from({ length: count }, (_, i) => [biome, i] as [number, number]);
+
+/** Positions (0-based) of the open levels in a biome. */
+function openPositions(biome: number, completed: Record<string, LevelProgress>): number[] {
+  const indices = BIOME_SECTIONS[biome]?.levelIndices ?? [];
+  return indices.flatMap((index, position) => (isLevelOpen(index, completed) ? [position] : []));
+}
+
+describe('unlocking', () => {
+  it('a new game opens only the first biome and its first three levels', () => {
+    expect(isBiomeUnlocked(0, {})).toBe(true);
+    expect(isBiomeUnlocked(1, {})).toBe(false);
+    expect(openPositions(0, {})).toEqual([0, 1, 2]);
+    expect(openPositions(1, {})).toEqual([]);
+  });
+
+  it('finishing a level opens the next one, so three unfinished stay open', () => {
+    expect(openPositions(0, done([0, 0]))).toEqual([0, 1, 2, 3]);
+  });
+
+  it('a player stuck on level 5 can still play 6 and 7', () => {
+    expect(openPositions(0, done(...first(0, 4)))).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it('the next biome opens at 7 of 10, and its levels start over at three', () => {
+    expect(isBiomeUnlocked(1, done(...first(0, 6)))).toBe(false);
+    expect(levelsMissingToUnlock(1, done(...first(0, 6)))).toBe(1);
+    const seven = done(...first(0, 7));
+    expect(isBiomeUnlocked(1, seven)).toBe(true);
+    expect(levelsMissingToUnlock(1, seven)).toBe(0);
+    expect(openPositions(1, seven)).toEqual([0, 1, 2]);
+    expect(isBiomeUnlocked(2, seven)).toBe(false);
+  });
+
+  it('counts levels finished out of order', () => {
+    const skipping = done([0, 0], [0, 1], [0, 3], [0, 4], [0, 5], [0, 6], [0, 8]);
+    expect(biomeProgress(0, skipping).completed).toBe(7);
+    expect(isBiomeUnlocked(1, skipping)).toBe(true);
+    // Levels 3 and 8 (positions 2 and 7) are still unfinished, so everything up to the end is open.
+    expect(openPositions(0, skipping)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  it('counts stars only for levels in the minimum number of moves', () => {
+    const level = LEVELS[0];
+    if (!level) throw new Error('no levels');
+    const progress = biomeProgress(0, { [level.id]: { bestMoves: level.minMoves + 3 } });
+    expect(progress).toEqual({ completed: 1, stars: 0, total: 10 });
+  });
+
+  it('knows no biome outside the list', () => {
+    expect(isBiomeUnlocked(-1, {})).toBe(false);
+    expect(isBiomeUnlocked(BIOME_SECTIONS.length, {})).toBe(false);
+  });
+});

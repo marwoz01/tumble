@@ -1,25 +1,40 @@
-import { parseLevelOrThrow } from '../game/parser';
+import { parseLevelOrThrow, type LevelSource } from '../game/parser';
 import type { Level } from '../game/types';
 import type { Localized } from '../i18n/language';
-import { LEVEL_PACKS, LEVEL_SOURCES } from './levels';
+import { BIOMES, type BiomeId } from './biomes';
+import { BOARDS } from './levels';
 
-/** Every level in play order, across packs. */
+function board(id: string): LevelSource {
+  const source = BOARDS.get(id);
+  if (!source) throw new Error(`biomes.ts names an unknown level: ${id}`);
+  return source;
+}
+
+/** The boards that are played, in play order: biome after biome. */
+export const LEVEL_SOURCES: readonly LevelSource[] = BIOMES.flatMap((biome) => biome.levelIds.map(board));
+
+/** Every level in play order, across biomes. */
 export const LEVELS: readonly Level[] = LEVEL_SOURCES.map(parseLevelOrThrow);
 
-export interface PackSection {
-  readonly id: string;
+export interface BiomeSection {
+  readonly id: BiomeId;
   readonly name: Localized;
-  /** Indices into LEVELS. */
+  /** Indices into LEVELS, in play order. */
   readonly levelIndices: readonly number[];
 }
 
-export const PACK_SECTIONS: readonly PackSection[] = (() => {
+export const BIOME_SECTIONS: readonly BiomeSection[] = (() => {
   let next = 0;
-  return LEVEL_PACKS.map((pack) => {
-    const levelIndices = pack.levels.map(() => next++);
-    return { id: pack.id, name: pack.name, levelIndices };
+  return BIOMES.map((biome) => {
+    const levelIndices = biome.levelIds.map(() => next++);
+    return { id: biome.id, name: biome.name, levelIndices };
   });
 })();
+
+/** Which biome (index into BIOMES) a level index belongs to. */
+export function biomeIndexOfLevel(levelIndex: number): number {
+  return Math.max(0, BIOME_SECTIONS.findIndex((section) => section.levelIndices.includes(levelIndex)));
+}
 
 export function levelIndexById(id: string): number {
   return LEVELS.findIndex((level) => level.id === id);

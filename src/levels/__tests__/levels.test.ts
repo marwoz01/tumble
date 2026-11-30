@@ -1,14 +1,32 @@
-import { parseLevel } from '../../game/parser';
+import { parseLevel, type LevelSource } from '../../game/parser';
 import { initialState, step } from '../../game/rules';
 import { analyze } from '../../game/solver';
-import { LEVEL_PACKS, LEVEL_SOURCES, type Mechanic } from '../levels';
+import { BIOMES, ROLE_PATTERN, type Biome, type LevelRole } from '../biomes';
+import { BIOME_SECTIONS, LEVELS, LEVEL_SOURCES, biomeIndexOfLevel } from '../index';
+import { BOARDS } from '../levels';
+import { mechanicsOf, type Mechanic } from '../mechanics';
 
-describe('bundled levels', () => {
-  it('have unique ids', () => {
-    expect(new Set(LEVEL_SOURCES.map((l) => l.id)).size).toBe(LEVEL_SOURCES.length);
+const board = (id: string): LevelSource => {
+  const source = BOARDS.get(id);
+  if (!source) throw new Error(`unknown level ${id}`);
+  return source;
+};
+
+/** The biome's levels with their roles. */
+const roled = (biome: Biome) =>
+  biome.levelIds.map((id, i) => ({ source: board(id), role: ROLE_PATTERN[i] as LevelRole }));
+
+/** Mechanics introduced by biomes before `index`. */
+const olderMechanics = (index: number): Set<Mechanic> =>
+  new Set(BIOMES.slice(0, index).flatMap((biome) => (biome.mechanic ? [biome.mechanic] : [])));
+
+describe('every board', () => {
+  it('has a unique id', () => {
+    const all = [...BOARDS.values()];
+    expect(new Set(all.map((l) => l.id)).size).toBe(all.length);
   });
 
-  describe.each(LEVEL_SOURCES.map((source) => [source.id, source] as const))('%s', (_id, source) => {
+  describe.each([...BOARDS.values()].map((source) => [source.id, source] as const))('%s', (_id, source) => {
     const parsed = parseLevel(source);
 
     it('parses without errors', () => {
@@ -35,37 +53,99 @@ describe('bundled levels', () => {
       expect(outcomes.filter((o) => o === 'fell')).toHaveLength(0);
     });
   });
+});
 
-  it.each(LEVEL_PACKS.map((pack) => [pack.id, pack] as const))(
-    'difficulty never decreases within pack %s, except where a new mechanic is introduced',
-    (_id, pack) => {
-      pack.levels.forEach((level, i) => {
-        const previous = pack.levels[i - 1];
-        if (previous && !level.introduces) expect(level.minMoves).toBeGreaterThanOrEqual(previous.minMoves);
-      });
-    },
-  );
-
-  it('tutorial levels are short: the first three and every introduction', () => {
-    const tutorials = [...LEVEL_SOURCES.slice(0, 3), ...LEVEL_SOURCES.filter((l) => l.introduces)];
-    for (const level of tutorials) expect(level.minMoves).toBeLessThanOrEqual(6);
+describe('biomes', () => {
+  it('are the seven biomes in order, ten levels each, seventy levels in all', () => {
+    expect(BIOMES.map((b) => b.id)).toEqual(['meadow', 'winter', 'desert', 'jungle', 'lagoon', 'volcano', 'space']);
+    expect(BIOMES.map((b) => b.mechanic)).toEqual([null, 'crumble', 'coin', 'switch', 'platform', 'rhythm', 'teleport']);
+    for (const biome of BIOMES) expect(biome.levelIds).toHaveLength(ROLE_PATTERN.length);
+    expect(LEVELS).toHaveLength(70);
+    expect(new Set(LEVEL_SOURCES.map((l) => l.id)).size).toBe(70);
   });
 
-  it('no mechanic appears before the level that introduces it', () => {
-    const markers: Readonly<Record<Mechanic, RegExp>> = {
-      crumble: /x/,
-      coin: /c/,
-      teleport: /T/,
-      rhythm: /[ab]/,
-      switch: /[O=+]/,
-      platform: /[P-]/,
-    };
-    const uses = (rows: readonly string[]): Mechanic[] =>
-      (Object.keys(markers) as Mechanic[]).filter((mechanic) => markers[mechanic].test(rows.join('')));
-    const introduced = new Set<Mechanic>();
-    for (const level of LEVEL_SOURCES) {
-      if (level.introduces) introduced.add(level.introduces);
-      for (const mechanic of uses(level.rows)) expect(introduced).toContain(mechanic);
+  it('have names in Polish and English', () => {
+    for (const biome of BIOMES) {
+      expect(biome.name.pl.length).toBeGreaterThan(0);
+      expect(biome.name.en.length).toBeGreaterThan(0);
     }
+  });
+
+  it('map every level to its biome', () => {
+    expect(BIOME_SECTIONS.map((s) => s.levelIndices.length)).toEqual(BIOMES.map(() => 10));
+    expect(biomeIndexOfLevel(0)).toBe(0);
+    expect(biomeIndexOfLevel(10)).toBe(1);
+    expect(biomeIndexOfLevel(69)).toBe(6);
+  });
+
+  it('no mechanic appears before the biome that introduces it', () => {
+    BIOMES.forEach((biome, index) => {
+      const allowed = olderMechanics(index + 1);
+      for (const id of biome.levelIds) {
+        for (const mechanic of mechanicsOf(board(id).rows)) expect([id, allowed.has(mechanic)]).toEqual([id, true]);
+      }
+    });
+  });
+
+  it('every mechanic keeps coming back: it is missing from no two biomes in a row after its introduction', () => {
+    BIOMES.forEach((biome, index) => {
+      const mechanic = biome.mechanic;
+      if (!mechanic) return;
+      const uses = BIOMES.map((b) => b.levelIds.some((id) => mechanicsOf(board(id).rows).has(mechanic)));
+      for (let later = index + 1; later + 1 < BIOMES.length; later++) {
+        expect([mechanic, later, uses[later] || uses[later + 1]]).toEqual([mechanic, later, true]);
+      }
+    });
+  });
+
+  describe.each(BIOMES.map((biome, index) => [biome.id, biome, index] as const))('%s', (_id, biome, index) => {
+    const levels = roled(biome);
+    const own = biome.mechanic;
+    const older = olderMechanics(index);
+
+    it('introductions are short and teach the biome mechanic', () => {
+      for (const { source } of levels.filter((l) => l.role === 'intro')) {
+        expect([source.id, source.minMoves <= 6]).toEqual([source.id, true]);
+        if (own) expect([source.id, mechanicsOf(source.rows).has(own)]).toEqual([source.id, true]);
+      }
+    });
+
+    it('solo levels use the biome mechanic and nothing older', () => {
+      for (const { source } of levels.filter((l) => l.role === 'solo')) {
+        const used = [...mechanicsOf(source.rows)];
+        expect([source.id, used]).toEqual([source.id, own ? [own] : []]);
+      }
+    });
+
+    it('breathers leave the biome mechanic out', () => {
+      for (const { source } of levels.filter((l) => l.role === 'breather')) {
+        if (own) expect([source.id, mechanicsOf(source.rows).has(own)]).toEqual([source.id, false]);
+      }
+    });
+
+    it('combos mix the biome mechanic with an older one (when there is one)', () => {
+      for (const { source } of levels.filter((l) => l.role === 'combo')) {
+        const used = mechanicsOf(source.rows);
+        if (own) expect([source.id, used.has(own)]).toEqual([source.id, true]);
+        if (older.size > 0) expect([source.id, [...used].some((m) => older.has(m))]).toEqual([source.id, true]);
+      }
+    });
+
+    it('the finale is the hardest level and uses the biome mechanic', () => {
+      const finale = levels.at(-1);
+      if (!finale) throw new Error('empty biome');
+      expect(finale.role).toBe('finale');
+      for (const { source } of levels.slice(0, -1)) expect(source.minMoves).toBeLessThan(finale.source.minMoves);
+      if (own) expect(mechanicsOf(finale.source.rows).has(own)).toBe(true);
+    });
+
+    it('levels of the same role never get easier', () => {
+      levels.forEach(({ source, role }, i) => {
+        const previous = levels[i - 1];
+        if (previous && previous.role === role) {
+          expect([source.id, source.minMoves >= previous.source.minMoves]).toEqual([source.id, true]);
+        }
+      });
+    });
   });
 });

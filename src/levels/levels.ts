@@ -1,29 +1,17 @@
 import type { LevelSource } from '../game/parser';
-import type { Localized } from '../i18n/language';
-
-/** Mechanics a level can introduce; the difficulty curve restarts at an introduction. */
-export type Mechanic = 'crumble' | 'coin' | 'teleport' | 'rhythm' | 'switch' | 'platform';
-
-export interface BundledLevel extends LevelSource {
-  /** Set on the level that first teaches a mechanic (it should be easy). */
-  readonly introduces?: Mechanic;
-}
-
-export interface LevelPack {
-  readonly id: string;
-  readonly name: Localized;
-  readonly levels: readonly BundledLevel[];
-}
 
 /**
+ * Every bundled board, by the group it was made for. Which levels are played, in which biome and order,
+ * is decided in biomes.ts; boards no biome uses stay here as spares.
+ *
  * Legend: '.' empty, '#' floor, 'S' start, 'G' goal, 'x' crumbling tile, 'c' coin,
  * 'T' teleport pair, 'a'/'b' rhythm tiles (solid on even/odd turns), 'O' button, '+'/'=' bridges (start solid/open),
  * 'P' platform at one end of its '-' track.
- * Levels after the introductions were made with the generator (`npm run generate`) and picked by hand.
+ * Most levels were made with the generator (`npm run generate`) and picked by hand.
  * minMoves is the solver's optimum; src/levels/__tests__/levels.test.ts keeps it honest.
  * Levels 1-3 teach the rules without text: roll, turn, keep aligned on a bridge.
  */
-const BASICS: readonly BundledLevel[] = [
+const BASICS: readonly LevelSource[] = [
   {
     id: 'l01',
     minMoves: 2,
@@ -150,10 +138,9 @@ const BASICS: readonly BundledLevel[] = [
 ];
 
 /** Pack 2: crumbling tiles (each can be crossed once) and coins that open the goal. */
-const CRUMBLES_AND_COINS: readonly BundledLevel[] = [
+const CRUMBLES_AND_COINS: readonly LevelSource[] = [
   {
     id: 'l11',
-    introduces: 'crumble',
     minMoves: 5,
     rows: [
       '###',
@@ -176,7 +163,6 @@ const CRUMBLES_AND_COINS: readonly BundledLevel[] = [
   },
   {
     id: 'l13',
-    introduces: 'coin',
     minMoves: 5,
     rows: [
       '######',
@@ -279,10 +265,9 @@ const CRUMBLES_AND_COINS: readonly BundledLevel[] = [
 ];
 
 /** Pack 3: a pair of teleports links parts of the board. */
-const TELEPORTS: readonly BundledLevel[] = [
+const TELEPORTS: readonly LevelSource[] = [
   {
     id: 'l21',
-    introduces: 'teleport',
     minMoves: 4,
     rows: [
       '###',
@@ -382,10 +367,9 @@ const TELEPORTS: readonly BundledLevel[] = [
 ];
 
 /** Pack 4: rhythm tiles, solid every other move – arrive on the right beat. */
-const RHYTHM: readonly BundledLevel[] = [
+const RHYTHM: readonly LevelSource[] = [
   {
     id: 'l29',
-    introduces: 'rhythm',
     minMoves: 6,
     rows: [
       '###b###',
@@ -486,10 +470,9 @@ const RHYTHM: readonly BundledLevel[] = [
 ];
 
 /** Pack 5: a button flips every bridge – open ones close, closed ones open. */
-const SWITCHES: readonly BundledLevel[] = [
+const SWITCHES: readonly LevelSource[] = [
   {
     id: 'l37',
-    introduces: 'switch',
     minMoves: 6,
     rows: [
       '##O.###',
@@ -585,10 +568,9 @@ const SWITCHES: readonly BundledLevel[] = [
 ];
 
 /** Pack 6: platforms carry a block standing on them to the other end of their track. */
-const PLATFORMS: readonly BundledLevel[] = [
+const PLATFORMS: readonly LevelSource[] = [
   {
     id: 'l53',
-    introduces: 'platform',
     minMoves: 5,
     rows: [
       '####....####',
@@ -689,7 +671,7 @@ const PLATFORMS: readonly BundledLevel[] = [
 ];
 
 /** Pack 7: everything together. */
-const MIXED: readonly BundledLevel[] = [
+const MIXED: readonly LevelSource[] = [
   {
     id: 'l45',
     minMoves: 22,
@@ -801,14 +783,306 @@ const MIXED: readonly BundledLevel[] = [
   },
 ];
 
-export const LEVEL_PACKS: readonly LevelPack[] = [
-  { id: 'basics', name: { pl: 'Pierwsze kroki', en: 'First steps' }, levels: BASICS },
-  { id: 'crumbles-coins', name: { pl: 'Kruche pola i monety', en: 'Crumbles and coins' }, levels: CRUMBLES_AND_COINS },
-  { id: 'teleports', name: { pl: 'Teleporty', en: 'Teleports' }, levels: TELEPORTS },
-  { id: 'rhythm', name: { pl: 'Rytm', en: 'Rhythm' }, levels: RHYTHM },
-  { id: 'switches', name: { pl: 'Przyciski i mosty', en: 'Buttons and bridges' }, levels: SWITCHES },
-  { id: 'platforms', name: { pl: 'Platformy', en: 'Platforms' }, levels: PLATFORMS },
-  { id: 'mixed', name: { pl: 'Wszystko naraz', en: 'All together' }, levels: MIXED },
+/** Made with the generator for the biomes: introductions, rests and levels that mix mechanics. */
+const BIOME_ADDITIONS: readonly LevelSource[] = [
+  // Winter: crumbling ice, second introduction
+  {
+    id: 'l61',
+    minMoves: 6,
+    rows: [
+      '..xxG',
+      '..###x',
+      '##S###',
+      '######',
+    ],
+  },
+  // Winter: crumbles alone
+  {
+    id: 'l62',
+    minMoves: 13,
+    rows: [
+      'S.#.#',
+      '##x.##',
+      '#.######',
+      '#G#####x',
+      'x#x####',
+    ],
+  },
+  // Winter: a rest with the basics
+  {
+    id: 'l63',
+    minMoves: 12,
+    rows: [
+      '.....G',
+      '#.####',
+      '######',
+      '####.#',
+      '.#####',
+      '..###S',
+    ],
+  },
+  // Winter: a rest with the basics
+  {
+    id: 'l64',
+    minMoves: 14,
+    rows: [
+      '.....##',
+      '..##.##',
+      '####.#G',
+      '.#######',
+      '#####S#',
+      '.##',
+    ],
+  },
+  // Winter: more ice
+  {
+    id: 'l65',
+    minMoves: 16,
+    rows: [
+      '..x#.##G#',
+      '.##x###',
+      '###x####',
+      '##x#.###',
+      '###.##S',
+      '.####',
+      'x##',
+    ],
+  },
+  // Winter: more ice
+  {
+    id: 'l66',
+    minMoves: 19,
+    rows: [
+      '..#x#.##S',
+      '...######',
+      '####..G#',
+      'xx#...#x#',
+      '#########',
+      '....x####',
+      '....##..x',
+    ],
+  },
+  // Winter: more ice
+  {
+    id: 'l67',
+    minMoves: 22,
+    rows: [
+      '.x#..#',
+      '###..x.##',
+      '#.x#.#.##',
+      '##S#x####',
+      '#G#.x###x',
+      '##..#.##',
+      '########',
+    ],
+  },
+  // Winter finale
+  {
+    id: 'l68',
+    minMoves: 28,
+    rows: [
+      '##x#.####',
+      'S########',
+      '.G#.#.###',
+      'x##.##',
+      '..xx###',
+      '.#####x',
+      '.x##x',
+    ],
+  },
+  // Desert: coins, second introduction
+  {
+    id: 'l69',
+    minMoves: 6,
+    rows: [
+      'G#c',
+      '###c',
+      'S##',
+      '###',
+    ],
+  },
+  // Desert: coins alone
+  {
+    id: 'l70',
+    minMoves: 12,
+    rows: [
+      'c',
+      '##...#',
+      '#####c',
+      'G#####',
+      '..##S#',
+    ],
+  },
+  // Desert: a rest with crumbles
+  {
+    id: 'l71',
+    minMoves: 14,
+    rows: [
+      '.##',
+      'x######',
+      '###x.G##',
+      '.#x#S###',
+      '.....#x',
+    ],
+  },
+  // Desert: a rest with crumbles
+  {
+    id: 'l72',
+    minMoves: 18,
+    rows: [
+      'x#...x###',
+      '#x...##.#',
+      '##x####GS',
+      '#######',
+      '.....##',
+      '..x####',
+    ],
+  },
+  // Jungle: buttons and bridges, first introduction
+  {
+    id: 'l73',
+    minMoves: 5,
+    rows: [
+      '..####',
+      '..#O#=',
+      '##S#=G',
+      '..##',
+    ],
+  },
+  // Jungle: bridges and crumbles
+  {
+    id: 'l74',
+    minMoves: 21,
+    rows: [
+      '####+.x##',
+      '#SO##.###',
+      '.##+#####',
+      '....##.##',
+      '...x#=###',
+      '...G#x#',
+      '....###',
+    ],
+  },
+  // Jungle: bridges and coins
+  {
+    id: 'l75',
+    minMoves: 24,
+    rows: [
+      '#...#c#',
+      '###.+##',
+      '#+S.#G#',
+      '.####.c',
+      '.O#=##',
+      '.###',
+    ],
+  },
+  // Jungle: bridges, crumbles and coins
+  {
+    id: 'l76',
+    minMoves: 27,
+    rows: [
+      '.=Oc+##',
+      '.##xx##',
+      '########',
+      '#=#.G#S',
+      '#x.####',
+      '#..##.#',
+      'c##...###',
+    ],
+  },
+  // Lagoon: platforms, second introduction
+  {
+    id: 'l77',
+    minMoves: 6,
+    rows: [
+      '#####',
+      '##P--G',
+      '##S###',
+      '...###',
+    ],
+  },
+  // Lagoon: a platform and bridges
+  {
+    id: 'l78',
+    minMoves: 25,
+    rows: [
+      '##....#',
+      '#+..##G+',
+      '###.####',
+      '###=#.S##',
+      '..###..O',
+      '..###P--',
+      '###.####',
+    ],
+  },
+  // Lagoon finale
+  {
+    id: 'l79',
+    minMoves: 32,
+    rows: [
+      'c##..##P',
+      '.#=#=##-#',
+      '...####-##',
+      '....OG#-##',
+      '.=####.c##',
+      '#####..##',
+      '.S#P----',
+    ],
+  },
+  // Volcano: rhythm, first introduction
+  {
+    id: 'l80',
+    minMoves: 5,
+    rows: [
+      'aa#G',
+      '####b',
+      '###',
+      'S##',
+    ],
+  },
+  // Volcano: rhythm and a platform
+  {
+    id: 'l81',
+    minMoves: 28,
+    rows: [
+      '.###.a##',
+      '.a###S#b#',
+      '.###.####',
+      '...#P##',
+      '####-#',
+      'b###-##G',
+      '##...###',
+    ],
+  },
+  // Volcano: rhythm and coins
+  {
+    id: 'l82',
+    minMoves: 31,
+    rows: [
+      '#c...#b',
+      '###..c###',
+      '..##.##b#',
+      '.###.###b',
+      '.####.a#',
+      '.##S####',
+      '...##.G',
+    ],
+  },
+  // Space: teleports, second introduction
+  {
+    id: 'l83',
+    minMoves: 6,
+    rows: [
+      '.#S#T',
+      '#G###T#',
+      '...###',
+    ],
+  },
 ];
 
-export const LEVEL_SOURCES: readonly BundledLevel[] = LEVEL_PACKS.flatMap((pack) => pack.levels);
+/** Every board by id, the spares included. */
+export const BOARDS: ReadonlyMap<string, LevelSource> = new Map(
+  [...BASICS, ...CRUMBLES_AND_COINS, ...TELEPORTS, ...RHYTHM, ...SWITCHES, ...PLATFORMS, ...MIXED, ...BIOME_ADDITIONS].map(
+    (board) => [board.id, board] as const,
+  ),
+);

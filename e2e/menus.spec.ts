@@ -13,16 +13,17 @@ function solution(index: number) {
 
 const PERFECT_FIRST_WIN = FIRST_WIN_COINS + PERFECT_BONUS_COINS;
 
-test('the home screen plays the next level, and the map shows every pack', async ({ page }) => {
+test('the home screen plays the next level, and the map shows every biome', async ({ page }) => {
   await openApp(page);
   await expect(page.getByText('Tumble', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Graj' })).toContainText('Poziom 1');
   await openMap(page);
-  for (const pack of ['Pierwsze kroki', 'Kruche pola i monety', 'Teleporty', 'Rytm', 'Przyciski i mosty', 'Platformy', 'Wszystko naraz']) {
-    await expect(page.getByText(pack, { exact: true })).toBeVisible();
+  for (const biome of ['Łąka', 'Zima', 'Pustynia', 'Dżungla', 'Laguna', 'Wulkan', 'Kosmos']) {
+    await expect(page.getByText(biome, { exact: true })).toBeVisible();
   }
-  await expect(levelButton(page, 1)).toBeEnabled();
-  await expect(levelButton(page, 2)).toBeDisabled();
+  // Three unfinished levels are open at a time, so a hard one can be skipped.
+  for (const n of [1, 2, 3]) await expect(levelButton(page, n)).toBeEnabled();
+  await expect(levelButton(page, 4)).toBeDisabled();
   await expect(levelButton(page, LEVELS.length)).toBeDisabled();
   await expect(page.getByText('★ 0', { exact: true })).toBeVisible();
   await expect(page.getByTestId('wallet')).toHaveText('0');
@@ -51,8 +52,8 @@ test('winning pays coins that fly into the wallet, unlocks the next level and su
   await closeGift(page);
   await expect(page.getByRole('button', { name: 'Graj' })).toContainText('Poziom 2');
   await openMap(page);
-  await expect(levelButton(page, 2)).toBeEnabled();
-  await expect(levelButton(page, 3)).toBeDisabled();
+  await expect(levelButton(page, 4)).toBeEnabled();
+  await expect(levelButton(page, 5)).toBeDisabled();
   await expect(page.getByText('★ 1', { exact: true })).toBeVisible();
   await expect(page.getByTestId('wallet')).toHaveText(String(PERFECT_FIRST_WIN));
 });
@@ -166,13 +167,13 @@ test('settings switch sounds, music and vibration, and remember them', async ({ 
 test.describe('on a device in another language', () => {
   test.use({ locale: 'en-US' });
 
-  test('the game is in English, level packs and skins included', async ({ page }) => {
+  test('the game is in English, biomes and skins included', async ({ page }) => {
     await page.goto('/?e2e');
     await page.waitForFunction(() => window.tumble !== undefined);
     await page.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('button', { name: 'Play' })).toContainText('Level 1');
     await page.getByRole('button', { name: 'Levels', exact: true }).click();
-    await expect(page.getByText('First steps', { exact: true })).toBeVisible();
+    await expect(page.getByText('Meadow', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: 'Skins' }).click();
     await expect(page.getByRole('button', { name: 'Mint' })).toBeVisible();

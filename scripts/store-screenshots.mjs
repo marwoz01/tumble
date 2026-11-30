@@ -5,7 +5,7 @@
  *   npm run screenshots              (builds the web export first)
  *   npm run screenshots -- --only pl/iphone   (any part of `<language>/<device>`)
  *
- * Writes store/screenshots/<language>/<device>/<n>-<name>.png. The player looks a few packs in:
+ * Writes store/screenshots/<language>/<device>/<n>-<name>.png. The player looks a few biomes in:
  * progress, coins and skins are seeded into storage before the app starts.
  */
 import { spawn } from 'node:child_process';
@@ -33,7 +33,7 @@ const LANGUAGES = [
   { id: 'en', locale: 'en-US', close: 'Close' },
 ];
 
-/** Levels shown in play (1-based, as in `?level=`): a busy board from the late packs. */
+/** Levels shown in play (1-based, as in `?level=`): a busy board from the late biomes. */
 const PLAY_LEVEL = 46;
 const WIN_LEVEL = 26;
 const COMPLETED = 30;

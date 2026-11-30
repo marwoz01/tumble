@@ -41,7 +41,7 @@ export async function openApp(page: Page, query = '', options: { keepGift?: bool
 /** From the home screen to the level map. */
 export async function openMap(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Poziomy', exact: true }).click();
-  await expect(page.getByText('Pierwsze kroki', { exact: true })).toBeVisible();
+  await expect(page.getByText('Łąka', { exact: true })).toBeVisible();
 }
 
 /** Closes the daily gift pop-up (it appears on the home screen while a gift is waiting). */

@@ -3,6 +3,8 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Level } from '../game/types';
+import { BIOME_SECTIONS, LEVELS, biomeIndexOfLevel } from '../levels';
+import { LEVELS_TO_UNLOCK_NEXT_BIOME, MAX_OPEN_UNFINISHED } from '../levels/biomes';
 import { HINT_PRICE, NO_GIFT_PROGRESS, claimGift, winReward, type GiftProgress, type Reward, type WinReward } from './rewards';
 
 export interface LevelProgress {
@@ -109,15 +111,58 @@ export const useProgressStore = create<ProgressState>()(
   ),
 );
 
-/** The first level is always open; every other one opens once the previous one is completed. */
-export function isUnlocked(
-  levels: readonly Level[],
+/** How far the player is in one biome. */
+export interface BiomeProgress {
+  /** Levels of the biome completed at least once. */
+  readonly completed: number;
+  /** Levels of the biome finished in the minimum number of moves. */
+  readonly stars: number;
+  readonly total: number;
+}
+
+export function biomeProgress(
+  biomeIndex: number,
   completed: Readonly<Record<string, LevelProgress>>,
-  index: number,
-): boolean {
-  if (index === 0) return true;
-  const previous = levels[index - 1];
-  return previous !== undefined && completed[previous.id] !== undefined;
+): BiomeProgress {
+  const indices = BIOME_SECTIONS[biomeIndex]?.levelIndices ?? [];
+  const levels = indices.flatMap((index) => LEVELS[index] ?? []);
+  return {
+    completed: levels.filter((level) => completed[level.id] !== undefined).length,
+    stars: countStars(levels, completed),
+    total: levels.length,
+  };
+}
+
+/** The first biome is always open; every other one opens once enough levels of the previous one are completed. */
+export function isBiomeUnlocked(biomeIndex: number, completed: Readonly<Record<string, LevelProgress>>): boolean {
+  if (biomeIndex === 0) return true;
+  if (biomeIndex < 0 || biomeIndex >= BIOME_SECTIONS.length) return false;
+  return biomeProgress(biomeIndex - 1, completed).completed >= LEVELS_TO_UNLOCK_NEXT_BIOME;
+}
+
+/** Levels the previous biome still needs completed before `biomeIndex` opens (0 once it is open). */
+export function levelsMissingToUnlock(biomeIndex: number, completed: Readonly<Record<string, LevelProgress>>): number {
+  if (isBiomeUnlocked(biomeIndex, completed)) return 0;
+  return LEVELS_TO_UNLOCK_NEXT_BIOME - biomeProgress(biomeIndex - 1, completed).completed;
+}
+
+/**
+ * A level can be played when its biome is open and at most MAX_OPEN_UNFINISHED - 1 levels before it
+ * (in its biome) are unfinished: the levels open in order, but a hard one can be skipped.
+ */
+export function isLevelOpen(levelIndex: number, completed: Readonly<Record<string, LevelProgress>>): boolean {
+  const biomeIndex = biomeIndexOfLevel(levelIndex);
+  if (!isBiomeUnlocked(biomeIndex, completed)) return false;
+  const indices = BIOME_SECTIONS[biomeIndex]?.levelIndices ?? [];
+  const position = indices.indexOf(levelIndex);
+  if (position < 0) return false;
+  const unfinishedBefore = indices
+    .slice(0, position)
+    .filter((index) => {
+      const level = LEVELS[index];
+      return level !== undefined && completed[level.id] === undefined;
+    }).length;
+  return unfinishedBefore < MAX_OPEN_UNFINISHED;
 }
 
 /** One star per level finished in the minimum number of moves. */

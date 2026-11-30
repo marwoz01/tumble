@@ -13,22 +13,43 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
 import { localize } from '../i18n/language';
-import { LEVELS, PACK_SECTIONS } from '../levels';
+import { BIOME_SECTIONS, LEVELS } from '../levels';
 import { skinById } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
-import { countStars, isUnlocked, useProgressStore } from '../store/progressStore';
+import { countStars, isLevelOpen, useProgressStore } from '../store/progressStore';
 import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
+import { BIOME_LOOKS } from './biomeLook';
 
 /** Vertical distance between levels on the path, and the path's sideways zigzag (fractions of the width). */
 const ROW = 96;
 const ZIGZAG = [0.5, 0.74, 0.5, 0.26] as const;
 const TILE = 66;
 const DEPTH = 10;
+/** Room above the top level of a biome for the player's block standing on it. */
+const PATH_TOP = 48;
+const PATH_BOTTOM = 24;
+const BANNER_HEIGHT = 48;
+const SECTION_PADDING = 16;
+const CONTENT_TOP = 8;
+/** Size of the pictures beside the path. */
+const DECORATION = 34;
+/** Where the picture goes for a level at each zigzag position: the other side of the path. */
+const DECORATION_X = [[0.12, 0.88], [0.2, 0.2], [0.88, 0.12], [0.8, 0.8]] as const;
+
+/** Height of one biome's stretch of the map: path with its levels, then the entrance banner. */
+function sectionHeight(levels: number): number {
+  return SECTION_PADDING + PATH_TOP + levels * ROW + PATH_BOTTOM + BANNER_HEIGHT + SECTION_PADDING;
+}
+
+/** Top of a level's tile within its path: level 0 at the bottom, the path climbs up. */
+function nodeTop(row: number, levels: number): number {
+  return PATH_TOP + (levels - 1 - row) * ROW;
+}
 
 type NodeState = 'perfect' | 'done' | 'current' | 'open' | 'locked';
 
@@ -39,9 +60,6 @@ const NODE_COLORS: Readonly<Record<NodeState, { face: string; edge: string; ink:
   open: { face: '#f3e9d6', edge: '#cdbd9f', ink: UI.ink },
   locked: { face: '#ddd3c3', edge: '#bdb09b', ink: '#a39684' },
 };
-
-/** Pack banners get their own colour, so each chapter of the journey feels like a new place. */
-const PACK_COLORS = ['#e2795f', '#c9a15a', '#8f79d8', '#5fb3a6', '#5a9bd8', '#c96aa0', '#7c8a5a'] as const;
 
 /** Pops in after `delay` ms. */
 function Appear({ delay, children }: { delay: number; children: ReactNode }) {
@@ -134,7 +152,10 @@ function LevelNode({ index, state, onPress }: { index: number; state: NodeState;
   );
 }
 
-/** The level map: every pack is a stretch of a winding path, one chunky tile per level. */
+/**
+ * The level map: a winding path that climbs from the bottom of the screen. Every biome is a stretch of it with its own
+ * tint and pictures, entered through its banner at the bottom; the map opens at the level the player is on.
+ */
 export function LevelSelectScreen() {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
@@ -148,13 +169,35 @@ export function LevelSelectScreen() {
   const current = firstOpen < 0 ? LEVELS.length - 1 : firstOpen;
   const scroll = useRef<ScrollViewInstance>(null);
   const scrolled = useRef(false);
+  const viewport = useRef(0);
+  const content = useRef(0);
 
   const stateOf = (index: number): NodeState => {
     const level = LEVELS[index];
     const progress = level ? completed[level.id] : undefined;
     if (level && progress) return progress.bestMoves <= level.minMoves ? 'perfect' : 'done';
     if (index === current) return 'current';
-    return UNLOCK_ALL_LEVELS || isUnlocked(LEVELS, completed, index) ? 'open' : 'locked';
+    return UNLOCK_ALL_LEVELS || isLevelOpen(index, completed) ? 'open' : 'locked';
+  };
+
+  // The last biome is at the top: sections are listed from the top of the map down.
+  const sections = [...BIOME_SECTIONS.entries()].reverse();
+
+  /** Once both sizes are known, scroll so the current level sits in the middle of the screen. */
+  const openAtCurrent = () => {
+    if (scrolled.current || viewport.current === 0 || content.current === 0) return;
+    scrolled.current = true;
+    let top = sc(CONTENT_TOP);
+    for (const [, section] of sections) {
+      const row = section.levelIndices.indexOf(current);
+      if (row >= 0) {
+        top += sc(SECTION_PADDING + nodeTop(row, section.levelIndices.length) + TILE / 2);
+        break;
+      }
+      top += sc(sectionHeight(section.levelIndices.length));
+    }
+    const y = Math.min(Math.max(0, top - viewport.current / 2), Math.max(0, content.current - viewport.current));
+    scroll.current?.scrollTo({ y, animated: false });
   };
 
   return (
@@ -168,40 +211,49 @@ export function LevelSelectScreen() {
         <WalletPill amount={wallet} />
       </View>
 
-      <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + sc(40) }]}>
-        {PACK_SECTIONS.map((pack, packIndex) => {
-          const packStars = pack.levelIndices.filter((i) => stateOf(i) === 'perfect').length;
-          const accent = PACK_COLORS[packIndex % PACK_COLORS.length] ?? UI.accent;
-          const height = sc(pack.levelIndices.length * ROW + 10);
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom }]}
+        onLayout={(event) => {
+          viewport.current = event.nativeEvent.layout.height;
+          openAtCurrent();
+        }}
+        onContentSizeChange={(_width, height) => {
+          content.current = height;
+          openAtCurrent();
+        }}
+      >
+        {sections.map(([biomeIndex, section]) => {
+          const look = BIOME_LOOKS[section.id];
+          const count = section.levelIndices.length;
+          const biomeStars = section.levelIndices.filter((i) => stateOf(i) === 'perfect').length;
           return (
-            <View
-              key={pack.id}
-              style={styles.pack}
-              onLayout={(event) => {
-                // Open the journey at the level the player is on.
-                if (scrolled.current || !pack.levelIndices.includes(current)) return;
-                scrolled.current = true;
-                const row = pack.levelIndices.indexOf(current);
-                const y = event.nativeEvent.layout.y + sc(80 + row * ROW) - window.height * 0.4;
-                scroll.current?.scrollTo({ y: Math.max(0, y), animated: false });
-              }}
-            >
-              <Appear delay={Math.min(packIndex, 3) * 90}>
-                <View style={[styles.banner, { backgroundColor: accent }]}>
-                  <Text style={styles.bannerName}>{localize(pack.name)}</Text>
-                  <Text style={styles.bannerStars}>
-                    ★ {packStars}/{pack.levelIndices.length}
-                  </Text>
-                </View>
-              </Appear>
-              <View style={[styles.path, { width, height }]}>
-                {pack.levelIndices.map((index, row) => {
-                  const x = width * (ZIGZAG[row % ZIGZAG.length] ?? 0.5);
+            <View key={section.id} style={[styles.section, { height: sc(sectionHeight(count)), backgroundColor: look.tint }]}>
+              <View style={[styles.path, { width, height: sc(PATH_TOP + count * ROW + PATH_BOTTOM) }]}>
+                {section.levelIndices.map((index, row) => {
+                  const zig = row % ZIGZAG.length;
+                  const x = width * (ZIGZAG[zig] ?? 0.5);
                   const nextX = width * (ZIGZAG[(row + 1) % ZIGZAG.length] ?? 0.5);
-                  const y = sc(row * ROW + 14);
-                  const last = row === pack.levelIndices.length - 1;
+                  const y = sc(nodeTop(row, count));
+                  const last = row === count - 1;
+                  const side = DECORATION_X[zig]?.[row % 2] ?? 0.12;
+                  const picture = look.decorations[(row + biomeIndex) % look.decorations.length];
                   return (
                     <View key={index}>
+                      {picture && (
+                        <Text
+                          accessible={false}
+                          style={[
+                            styles.decoration,
+                            {
+                              left: width * side - sc((DECORATION + 8) / 2),
+                              top: y + sc(TILE / 2 - DECORATION / 2 + (row % 3) * 6 - 6),
+                            },
+                          ]}
+                        >
+                          {picture}
+                        </Text>
+                      )}
                       {!last &&
                         [0.3, 0.5, 0.7].map((t) => (
                           <View
@@ -209,7 +261,7 @@ export function LevelSelectScreen() {
                             style={[
                               styles.dot,
                               index < current && styles.dotDone,
-                              { left: x + (nextX - x) * t - sc(4), top: y + sc(TILE / 2 + ROW * t - 4) },
+                              { left: x + (nextX - x) * t - sc(4), top: y + sc(TILE / 2 - ROW * t - 4) },
                             ]}
                           />
                         ))}
@@ -221,6 +273,12 @@ export function LevelSelectScreen() {
                     </View>
                   );
                 })}
+              </View>
+              <View style={[styles.banner, { backgroundColor: look.accent }]}>
+                <Text style={styles.bannerName}>{localize(section.name)}</Text>
+                <Text style={styles.bannerStars}>
+                  ★ {biomeStars}/{count}
+                </Text>
               </View>
             </View>
           );
@@ -243,14 +301,14 @@ const styles = scaledStyles({
   titleBox: { flex: 1, alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '900', color: UI.ink },
   stars: { fontSize: 14, fontWeight: '800', color: UI.coin },
-  content: { alignItems: 'center', paddingTop: 8 },
-  pack: { alignItems: 'center', marginTop: 12 },
+  content: { alignItems: 'stretch', paddingTop: CONTENT_TOP },
+  section: { alignItems: 'center', paddingVertical: SECTION_PADDING },
   banner: {
+    height: BANNER_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 22,
-    paddingVertical: 12,
     borderRadius: 18,
     shadowColor: '#000',
     shadowOpacity: 0.12,
@@ -269,7 +327,14 @@ const styles = scaledStyles({
     borderRadius: 10,
     overflow: 'hidden',
   },
-  path: { position: 'relative', marginTop: 12 },
+  path: { position: 'relative' },
+  decoration: {
+    position: 'absolute',
+    fontSize: DECORATION,
+    lineHeight: DECORATION + 6,
+    width: DECORATION + 8,
+    textAlign: 'center',
+  },
   dot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, backgroundColor: '#d8ccb8' },
   dotDone: { backgroundColor: '#9fcf9d' },
   nodeSlot: { position: 'absolute', width: TILE },

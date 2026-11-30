@@ -6,7 +6,8 @@ import { LEVELS } from '../levels';
 import { playSound } from '../audio/audio';
 import { feedback } from '../store/feedback';
 import { useGameStore } from '../store/gameStore';
-import { useProgressStore } from '../store/progressStore';
+import { isLevelOpen, useProgressStore } from '../store/progressStore';
+import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { STRINGS } from './strings';
@@ -99,6 +100,7 @@ export function WinOverlay() {
   const showLevels = useGameStore((s) => s.showLevels);
   const reward = useGameStore((s) => s.lastReward);
   const wallet = useProgressStore((s) => s.wallet);
+  const completed = useProgressStore((s) => s.completed);
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const [pillWidth, setPillWidth] = useState(90);
@@ -135,7 +137,8 @@ export function WinOverlay() {
   }, [visible, backdrop, card, title, badge, payout, actions]);
 
   if (!visible) return null;
-  const hasNext = levelIndex + 1 < LEVELS.length;
+  // The next level may be in a biome that is still closed: then back to the map instead.
+  const hasNext = levelIndex + 1 < LEVELS.length && (UNLOCK_ALL_LEVELS || isLevelOpen(levelIndex + 1, completed));
   const perfect = moves <= minMoves;
   // Flight path: from the middle of the card to the wallet in the top-right corner.
   const startX = window.width / 2 - COIN_SIZE / 2;
