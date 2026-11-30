@@ -213,7 +213,7 @@ wyglądają tak samo. Biomy dają poczucie podróży, a przeplatanie mechanik da
 
 ### Faza B – nawigacja
 
-- [ ] **Unit 3: Mapa biomów, poziomy biomu, nowy przepływ**
+- [x] **Unit 3: Mapa biomów, poziomy biomu, nowy przepływ**
 
 **Cel:** ekran mapy biomów, ekran poziomów jednego biomu, „Graj” na mapę, „wstecz” i „Dalej” według R13–R14.
 

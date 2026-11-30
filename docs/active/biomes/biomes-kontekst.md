@@ -1,7 +1,7 @@
 # Biomy – kontekst
 
 Branch: `feature/biomes` (od `release-prep`)
-Ostatnia aktualizacja: 2026-11-30 (po fazie A)
+Ostatnia aktualizacja: 2026-11-30 (po fazie B)
 
 ## Kluczowe pliki
 
@@ -94,6 +94,21 @@ Ostatnia aktualizacja: 2026-11-30 (po fazie A)
 - **13 zapasowych plansz** (w `BOARDS`, poza biomami, dalej sprawdzanych solverem): l24 l25 l26 l27 l28 l51 (teleporty),
   l34 l35 l36 (rytm), l42 l43 l44 (przyciski), l58 (platformy). Do wykorzystania w przyszłym biomie lub aktualizacji.
 - Odblokowanie jest liczone z `completed` po id, bez zmian w zapisie (persist dalej `version: 4`).
+
+## Stan po fazie B (U3)
+
+- `gameStore.ts`: `Screen` = `home | biomes | levels | game | skins`, `biomeIndex` (ustawiany też przez `openLevel`),
+  `showBiomes`, `showBiome(i)`, `showLevels` (bieżący biom), `goBack()`. Czyste funkcje `backTarget(screen)`
+  i `nextLevelAfterWin(levelIndex, completed, unlockAll)`.
+- `App.tsx`: ekran `biomes`, Android „wstecz” = `goBack()` (na starcie zamyka aplikację).
+- `src/ui/BiomeMapScreen.tsx`: mapa świata, 7 kafli biomów na ścieżce od dołu, klocek gracza na najdalszym otwartym,
+  ✓ przy komplecie, notka „Jeszcze N poziomów: X” tylko przy najbliższym zamkniętym.
+- `src/ui/LevelSelectScreen.tsx`: poziomy jednego biomu (`biomeIndex`), tytuł = nazwa biomu, „←” na mapę świata,
+  krótka ścieżka stoi przy dole ekranu.
+- `src/ui/mapParts.tsx`: `Appear`, `Avatar({ width })`.
+- Ekran startowy: „▶ Graj” → mapa świata, bez przycisku „Poziomy”.
+- Karta wygranej: „Dalej” → następny otwarty poziom biomu, w przeciwnym razie mapa świata.
+- e2e: `openWorld`, `openMap(page, biom)`, `biomeButton`, `seedProgress` w `e2e/helpers.ts`; nowy `e2e/biomes.spec.ts`.
 
 ## Zależności
 

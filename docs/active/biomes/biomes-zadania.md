@@ -1,7 +1,7 @@
 # Biomy – zadania
 
 Branch: `feature/biomes` (od `release-prep`)
-Ostatnia aktualizacja: 2026-11-30 (faza A)
+Ostatnia aktualizacja: 2026-11-30 (faza B)
 
 Nakład: S < M < L < XL. Każdy unit kończy się zielonym lintem, typecheckiem i testami jednostkowymi.
 
@@ -47,20 +47,23 @@ Nakład: S < M < L < XL. Każdy unit kończy się zielonym lintem, typecheckiem 
 
 > Mapa biomów też ma iść od dołu (Łąka na dole) i korzystać z `BIOME_LOOKS` (kolor, tło, obrazki).
 
-- [ ] `gameStore.ts`: ekran `biomes`, `biomeIndex`, `showBiomes`, `showBiome(index)`, cele „wstecz” i „Dalej” w store
-- [ ] `src/ui/BiomeMapScreen.tsx`: zygzak kafli biomów (kolor, nazwa, `x/10`, gwiazdki, zamknięty: „jeszcze N poziomów w {poprzedni}”)
-- [ ] `LevelSelectScreen.tsx`: jeden biom, nagłówek z nazwą, powrót do mapy
-- [ ] `HomeScreen.tsx`: „Graj” na mapę biomów, bez przycisku „Poziomy”
-- [ ] `WinOverlay.tsx`: „Dalej” według R14. `Hud.tsx`: powrót do poziomów biomu
-- [ ] `App.tsx`: nowe ekrany, Android „wstecz”: game → levels → biomes → home, skins → home
-- [ ] `strings.ts`: nowe teksty PL/EN
-- [ ] `e2e/helpers.ts`, `e2e/menus.spec.ts`: przepisane pod nowy przepływ
-- [ ] Test: `showBiome` ustawia ekran i biom, `openLevel` ustawia biom z poziomu, cele „wstecz” dla każdego ekranu
-- [ ] Test: „Dalej” – otwarty następny → gra, zamknięty następny lub ostatni w biomie → mapa biomów
-- [ ] Test: [E2E] start → „Graj” → mapa (Łąka otwarta, Zima zamknięta z liczbą brakujących) → Łąka → poziom 1 → wygrana → „Dalej” → poziom 2
-- [ ] Test: [E2E] postęp 7/10 w Łące → Zima otwarta, wejście pokazuje jej 10 poziomów
-- [ ] Test: [E2E] ostatni poziom biomu → „Dalej” → mapa biomów, powrót z poziomów → mapa → start
-- [ ] Test: [E2E] po angielsku nazwy biomów i nowe teksty
+- [x] `gameStore.ts`: ekran `biomes`, `biomeIndex`, `showBiomes`, `showBiome(index)`, cele „wstecz” i „Dalej” w store
+- [x] `src/ui/BiomeMapScreen.tsx`: zygzak kafli biomów (kolor, nazwa, `x/10`, gwiazdki, zamknięty: „jeszcze N poziomów w {poprzedni}”)
+- [x] `LevelSelectScreen.tsx`: jeden biom, nagłówek z nazwą, powrót do mapy
+- [x] `HomeScreen.tsx`: „Graj” na mapę biomów, bez przycisku „Poziomy”
+- [x] `WinOverlay.tsx`: „Dalej” według R14. `Hud.tsx`: powrót do poziomów biomu
+- [x] `App.tsx`: nowe ekrany, Android „wstecz”: game → levels → biomes → home, skins → home
+- [x] `strings.ts`: nowe teksty PL/EN
+- [x] `e2e/helpers.ts`, `e2e/menus.spec.ts`: przepisane pod nowy przepływ
+- [x] Test: `showBiome` ustawia ekran i biom, `openLevel` ustawia biom z poziomu, cele „wstecz” dla każdego ekranu
+- [x] Test: „Dalej” – otwarty następny → gra, zamknięty następny lub ostatni w biomie → mapa biomów
+- [x] Test: [E2E] start → „Graj” → mapa (Łąka otwarta, Zima zamknięta z liczbą brakujących) → Łąka → poziom 1 → wygrana → „Dalej” → poziom 2
+- [x] Test: [E2E] postęp 7/10 w Łące → Zima otwarta, wejście pokazuje jej 10 poziomów
+- [x] Test: [E2E] ostatni poziom biomu → „Dalej” → mapa biomów, powrót z poziomów → mapa → start
+- [x] Test: [E2E] po angielsku nazwy biomów i nowe teksty
+- [x] Odkryte: `Appear` i `Avatar` przeniesione do `src/ui/mapParts.tsx` (wspólne dla obu map)
+- [x] Odkryte: notka „Jeszcze N poziomów: X” tylko przy najbliższym zamkniętym biomie
+- [x] Odkryte: `scripts/store-screenshots.mjs` robi zrzut mapy świata (`3-world`) zamiast starej mapy poziomów
 - [ ] Weryfikacja: cały przepływ działa w web preview, e2e menu i nowe e2e biomów (`e2e/biomes.spec.ts`) przechodzą
 
 ## Faza C – oprawa
