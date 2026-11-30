@@ -33,10 +33,15 @@ const LANGUAGES = [
   { id: 'en', locale: 'en-US', close: 'Close' },
 ];
 
-/** Levels shown in play (1-based, as in `?level=`): a busy board from the late biomes. */
-const PLAY_LEVEL = 46;
-const WIN_LEVEL = 26;
-const COMPLETED = 30;
+/**
+ * The player is in the volcano: the first four biomes done, the lagoon at 7 of 10.
+ * Levels are 1-based, as in `?level=`: lava stones and crumbles in the volcano, a raft level won in the lagoon.
+ */
+const COMPLETED = 47;
+const PLAY_LEVEL = 57;
+const WIN_LEVEL = 48;
+/** The biome whose level map is shown (index into BIOMES): the volcano. */
+const MAP_BIOME = 5;
 
 const LETTER = { north: 'n', south: 's', east: 'e', west: 'w' };
 
@@ -55,8 +60,8 @@ function seededProgress() {
     completed,
     hints: 4,
     wallet: 1240,
-    skin: 'galaxy',
-    ownedSkins: ['mint', 'zebra', 'fire', 'galaxy'],
+    skin: 'magma',
+    ownedSkins: ['mint', 'zebra', 'fire', 'galaxy', 'meadow', 'frost', 'sandstone', 'leafy', 'magma'],
     gift: { lastDay: dayNumber(new Date()) - 1, streak: 3 },
   };
   return JSON.stringify({ state, version: 4 });
@@ -121,7 +126,7 @@ async function capture(browser, language, device) {
   // The home screen with the daily gift waiting, then without it.
   await open('');
   await settle(page);
-  await shot('5-daily-gift');
+  await shot('6-daily-gift');
   await page.getByRole('button', { name: language.close }).click();
   await settle(page, 1500);
   await shot('2-home');
@@ -131,16 +136,21 @@ async function capture(browser, language, device) {
   await settle(page, 1500);
   await shot('3-world');
 
+  // The levels of the biome the player is in.
+  await page.evaluate((biome) => window.tumble?.game.getState().showBiome(biome), MAP_BIOME);
+  await settle(page, 1500);
+  await shot('4-levels');
+
   // The skins.
   await page.evaluate(() => window.tumble?.game.getState().showSkins());
   await settle(page);
-  await shot('4-skins');
+  await shot('5-skins');
 
   // A perfect win.
   await open(`level=${WIN_LEVEL}&moves=${solution(WIN_LEVEL)}&instant`);
   await page.waitForFunction(() => window.tumble?.game.getState().winVisible === true, undefined, { timeout: 30_000 });
   await settle(page, 3000);
-  await shot('6-win');
+  await shot('7-win');
 
   await context.close();
 }

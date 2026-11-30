@@ -67,6 +67,17 @@ Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadz
   (12 testerów × 14 dni dla nowego konta osobistego), aktualizacje OTA (`eas update:configure`), raporty awarii (Sentry).
 - Do sprawdzenia na prawdziwych urządzeniach: płynność na słabym Androidzie (3 sceny z cieniami), iPad mini i tablety z Androidem.
 
+## Etap 4c – biomy ✅
+
+- ✅ 7 biomów po 10 poziomów (70): Łąka, Zima (kruchy lód), Pustynia (złoto i grobowiec), Dżungla (dźwignie i mosty),
+  Laguna (tratwy), Wulkan (kamienie z lawy), Kosmos (portale). W każdym: wprowadzenie, sama nowa mechanika, oddech,
+  połączenia ze starszymi, finał. 23 nowe poziomy z generatora, 13 starszych plansz w zapasie.
+- ✅ Mapa świata i mapy biomów wspinają się od dołu; kolejny biom po 7 z 10, w biomie do 3 otwartych nieukończonych.
+- ✅ Wygląd biomów w 3D: paleta, niebo, mechanika w stylu biomu, dekoracje i pogoda; ekran startowy w biomie gracza.
+- ✅ Muzyka każdego biomu i dźwięk jego mechaniki.
+- ✅ Skórka biomu i 150 monet za komplet 10/10; animacja odblokowania nowego biomu.
+- Do sprawdzenia na urządzeniu: płynność dekoracji i pogody na słabszym Androidzie.
+
 ## Etap 5 – monetyzacja
 
 | Element | Pomysł |

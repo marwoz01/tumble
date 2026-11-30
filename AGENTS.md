@@ -28,9 +28,19 @@ Run lint and typecheck before declaring any task done.
 A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameStore.ts`; there is no Expo Router.
 
 - `src/game/` — pure TypeScript game logic (types, roll geometry, rules, session, BFS solver, ASCII parser). No React or three imports.
-- `src/levels/` — bundled levels as ASCII; `minMoves` must equal the solver's result (enforced by tests).
+- `src/levels/` — bundled boards as ASCII (`levels.ts`, by id) and the 7 biomes (`biomes.ts`): each biome lists its 10 level ids,
+  introduces one mechanic and follows the role pattern intro, intro, solo, solo, breather, breather, combo ×3, finale.
+  Tests enforce the roles (`mechanicsOf` reads a board's mechanics) and that `minMoves` equals the solver's result.
+  Boards no biome uses stay in `levels.ts` as spares. A biome opens at 7 of 10 in the previous one; at most 3 unfinished
+  levels are open at a time (`isBiomeUnlocked`, `isLevelOpen` in `src/store/progressStore.ts`).
 - `npm run generate -- --moves 14-20 --teleport` — level generator (`src/game/generator.ts`, run by `scripts/generate-levels.ts` through Node type stripping); prints candidates to pick by hand.
 - `src/scene/` — React Three Fiber scene. Import R3F only through `src/scene/r3f.ts` (native) / `r3f.web.ts` (web preview).
+  Colours come from the biome theme (`useBiomeTheme()`, `src/scene/biomeThemes.ts`), provided inside each Canvas; never import
+  `COLORS` in a scene component. Decorations and weather per biome: `scenery.ts`, `decorationLayout.ts` (stays off the board,
+  tall ones never in front of it, within the width the camera shows).
+- Maps climb from the bottom: the first biome and level 1 sit at the bottom, the screen opens at the player's spot.
+- Sounds and music are synthesized by `node scripts/make-sounds.mjs` (one loop per biome, 22 kHz); each biome's mechanic has
+  its own sound (`mechanicSound`), the music follows the biome on screen (`musicBiomeFor`).
 - `src/ui/` — screens and overlays. `src/store/` — Zustand stores; the logical state changes instantly, the scene only animates queued `RollEvent`s.
 - `src/polyfills.ts` must stay the first import in `index.ts` (three >= 0.186 calls `process.emitWarning`, which React Native lacks).
 - Rules: no `any`, no game logic in components, every level must stay solvable (`npm test`).
@@ -39,13 +49,14 @@ A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameSto
   `?e2e` exposes the stores as `window.tumble` so tests wait for animations instead of sleeping. `e2e/levels.spec.ts` wins every level.
 - Lint: `npm run lint` (ESLint flat config, `eslint-config-expo`).
 - Languages: Polish and English, picked from the device language (`src/i18n/language.ts`; web preview: `?lang=en`).
-  Every user-facing text goes into both `PL` and `EN` in `src/ui/strings.ts`; pack and skin names are `Localized` records.
+  Every user-facing text goes into both `PL` and `EN` in `src/ui/strings.ts`; biome and skin names are `Localized` records.
 - Tablets: UI lengths scale with `UI_SCALE` (`src/ui/scale.ts`, exactly 1 on phones). Create UI styles with
   `scaledStyles(...)` instead of `StyleSheet.create`, and wrap lengths computed in code with `sc(...)`.
 - Store assets: `npm run icons` redraws the icon, splash and Play feature graphic (`scripts/make-icons.mjs`);
   `npm run screenshots` writes store screenshots to `store/screenshots/` (heavy: WebGL on the CPU). Listing texts and
   privacy policy: `store/listing.md`, `store/privacy-policy.md`.
 - e2e without a local Chrome: `PW_CHANNEL=msedge npm run e2e -- --workers=1` (each worker renders WebGL on the CPU).
+  A running `expo start` shares Metro's cache with the web export and slows both down: stop it before long e2e runs.
 
 ## Building with EAS
 
