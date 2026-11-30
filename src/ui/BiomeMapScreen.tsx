@@ -1,14 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  Animated,
-  Easing,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  useWindowDimensions,
-  type ScrollViewInstance,
-} from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
@@ -28,7 +19,7 @@ import {
 import { BIOME_LOOKS, type BiomeLook } from './biomeLook';
 import { Button } from './Button';
 import { UNLOCK_ALL_LEVELS } from './devFlags';
-import { Appear, Avatar } from './mapParts';
+import { Appear, Avatar, ClimbingScroll } from './mapParts';
 import { sc, scaledStyles } from './scale';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -162,10 +153,6 @@ export function BiomeMapScreen() {
   const showBiome = useGameStore((s) => s.showBiome);
   const seenBiomes = useProgressStore((s) => s.seenBiomes);
   const markBiomesSeen = useProgressStore((s) => s.markBiomesSeen);
-  const scroll = useRef<ScrollViewInstance>(null);
-  const scrolled = useRef(false);
-  const viewport = useRef(0);
-  const content = useRef(0);
 
   const count = BIOME_SECTIONS.length;
   const width = Math.min(window.width, sc(440));
@@ -181,15 +168,9 @@ export function BiomeMapScreen() {
     return () => clearTimeout(timer);
   }, [open, seenBiomes, markBiomesSeen]);
 
-  /** Once both sizes are known, scroll so the current biome sits in the middle of the screen. */
-  const openAtCurrent = () => {
-    if (scrolled.current || viewport.current === 0 || content.current === 0) return;
-    scrolled.current = true;
-    const fromBottom = sc(pathHeight - tileTop(current, count) - TILE / 2) + insets.bottom;
-    const top = content.current - fromBottom;
-    const y = Math.min(Math.max(0, top - viewport.current / 2), Math.max(0, content.current - viewport.current));
-    scroll.current?.scrollTo({ y, animated: false });
-  };
+  // The map opens at the biome the player is climbing, measured from the bottom where the climb starts.
+  const focus = sc(pathHeight - tileTop(current, count) - TILE / 2);
+
 
   return (
     <View style={styles.screen}>
@@ -202,18 +183,7 @@ export function BiomeMapScreen() {
         <WalletPill amount={wallet} />
       </View>
 
-      <ScrollView
-        ref={scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom }]}
-        onLayout={(event) => {
-          viewport.current = event.nativeEvent.layout.height;
-          openAtCurrent();
-        }}
-        onContentSizeChange={(_width, height) => {
-          content.current = height;
-          openAtCurrent();
-        }}
-      >
+      <ClimbingScroll height={sc(pathHeight)} focus={focus} bottomInset={insets.bottom}>
         <View style={[styles.path, { width, height: sc(pathHeight) }]}>
           {BIOME_SECTIONS.map((section, row) => {
             const look = BIOME_LOOKS[section.id];
@@ -241,7 +211,7 @@ export function BiomeMapScreen() {
                     />
                   ))}
                 <View style={[styles.slot, { left: x - sc(TILE / 2), top: y }]}>
-                  <Appear delay={Math.min(Math.abs(row - current), 4) * 90}>
+                  <Appear delay={row * 110}>
                     <Unlocking active={!UNLOCK_ALL_LEVELS && !locked && row >= seenBiomes} color={look.accent}>
                       <BiomeTile
                         look={look}
@@ -259,7 +229,7 @@ export function BiomeMapScreen() {
             );
           })}
         </View>
-      </ScrollView>
+      </ClimbingScroll>
     </View>
   );
 }
@@ -277,9 +247,7 @@ const styles = scaledStyles({
   titleBox: { flex: 1, alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '900', color: UI.ink },
   stars: { fontSize: 14, fontWeight: '800', color: UI.coin },
-  // The world stands at the bottom of the screen when it is shorter than it, like the start of a climb.
-  content: { flexGrow: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  path: { position: 'relative' },
+  path: { position: 'relative', alignSelf: 'center' },
   dot: { position: 'absolute', width: 10, height: 10, borderRadius: 5, backgroundColor: '#d8ccb8' },
   dotOpen: { backgroundColor: '#9fcf9d' },
   slot: { position: 'absolute', width: TILE, alignItems: 'center' },

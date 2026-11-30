@@ -24,8 +24,11 @@ test('"Play" opens the world map: the first biome is open, the next one says wha
   await expect(biomeButton(page, 'Zima')).toBeDisabled();
   await expect(page.getByText('Jeszcze 7 poziomów: Łąka', { exact: true })).toBeVisible();
   await expect(page.getByText('★ 0', { exact: true })).toBeVisible();
+  // The climb starts at the bottom: the map opens there.
+  await expect(biomeButton(page, 'Łąka')).toBeInViewport();
 
   await biomeButton(page, 'Łąka').click();
+  await expect(levelButton(page, 1)).toBeInViewport();
   // Three unfinished levels are open at a time, so a hard one can be skipped.
   for (const n of [1, 2, 3]) await expect(levelButton(page, n)).toBeEnabled();
   await expect(levelButton(page, 4)).toBeDisabled();

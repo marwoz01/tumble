@@ -1,12 +1,4 @@
-import { useRef } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  useWindowDimensions,
-  type ScrollViewInstance,
-} from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
@@ -20,7 +12,7 @@ import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
-import { Appear, Avatar } from './mapParts';
+import { Appear, Avatar, ClimbingScroll } from './mapParts';
 import { BIOME_LOOKS } from './biomeLook';
 
 /** Vertical distance between levels on the path, and the path's sideways zigzag (fractions of the width). */
@@ -107,10 +99,6 @@ export function LevelSelectScreen() {
   const openLevel = useGameStore((s) => s.openLevel);
   const showBiomes = useGameStore((s) => s.showBiomes);
   const section = BIOME_SECTIONS[biomeIndex] ?? BIOME_SECTIONS[0];
-  const scroll = useRef<ScrollViewInstance>(null);
-  const scrolled = useRef(false);
-  const viewport = useRef(0);
-  const content = useRef(0);
   if (!section) return null;
 
   const look = BIOME_LOOKS[section.id];
@@ -132,17 +120,9 @@ export function LevelSelectScreen() {
     return UNLOCK_ALL_LEVELS || isLevelOpen(index, completed) ? 'open' : 'locked';
   };
 
-  /** Once both sizes are known, scroll so the current level sits in the middle of the screen. */
-  const openAtCurrent = () => {
-    if (scrolled.current || viewport.current === 0 || content.current === 0) return;
-    scrolled.current = true;
-    const row = Math.max(0, indices.indexOf(current));
-    // The section sits at the bottom of the content: measure from there.
-    const fromBottom = sc(sectionHeight(count) - SECTION_PADDING - nodeTop(row, count) - TILE / 2) + insets.bottom;
-    const top = content.current - fromBottom;
-    const y = Math.min(Math.max(0, top - viewport.current / 2), Math.max(0, content.current - viewport.current));
-    scroll.current?.scrollTo({ y, animated: false });
-  };
+  // The map opens at the level the player is on, measured from the bottom where the climb starts.
+  const currentRow = Math.max(0, indices.indexOf(current));
+  const focus = sc(sectionHeight(count) - SECTION_PADDING - nodeTop(currentRow, count) - TILE / 2);
 
   return (
     <View style={[styles.screen, { backgroundColor: look.tint }]}>
@@ -155,19 +135,8 @@ export function LevelSelectScreen() {
         <WalletPill amount={wallet} />
       </View>
 
-      <ScrollView
-        ref={scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom }]}
-        onLayout={(event) => {
-          viewport.current = event.nativeEvent.layout.height;
-          openAtCurrent();
-        }}
-        onContentSizeChange={(_width, height) => {
-          content.current = height;
-          openAtCurrent();
-        }}
-      >
-        <View style={[styles.section, { height: sc(sectionHeight(count)) }]}>
+      <ClimbingScroll height={sc(CONTENT_TOP + sectionHeight(count))} focus={focus} bottomInset={insets.bottom}>
+        <View style={[styles.section, styles.sectionTop, { height: sc(sectionHeight(count)) }]}>
           <View style={[styles.path, { width, height: sc(PATH_TOP + count * ROW + PATH_BOTTOM) }]}>
             {indices.map((index, row) => {
               const zig = row % ZIGZAG.length;
@@ -205,7 +174,7 @@ export function LevelSelectScreen() {
                       />
                     ))}
                   <View style={[styles.nodeSlot, { left: x - sc(TILE / 2), top: y }]}>
-                    <Appear delay={Math.min(Math.abs(index - current), 12) * 45}>
+                    <Appear delay={row * 45}>
                       <LevelNode index={index} state={stateOf(index)} onPress={() => openLevel(index)} />
                     </Appear>
                   </View>
@@ -220,7 +189,7 @@ export function LevelSelectScreen() {
             </Text>
           </View>
         </View>
-      </ScrollView>
+      </ClimbingScroll>
     </View>
   );
 }
@@ -238,9 +207,8 @@ const styles = scaledStyles({
   titleBox: { flex: 1, alignItems: 'center' },
   title: { fontSize: 22, fontWeight: '900', color: UI.ink },
   stars: { fontSize: 14, fontWeight: '800', color: UI.coin },
-  // A biome shorter than the screen stands at the bottom, like the start of a climb.
-  content: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: CONTENT_TOP },
   section: { alignItems: 'center', paddingVertical: SECTION_PADDING },
+  sectionTop: { marginTop: CONTENT_TOP },
   banner: {
     height: BANNER_HEIGHT,
     flexDirection: 'row',
