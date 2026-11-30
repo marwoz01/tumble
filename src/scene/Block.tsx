@@ -12,7 +12,7 @@ import { burst } from './Particles';
 import { SkinLook } from './SkinLook';
 import { skinById } from './skins';
 import { useFrame } from './r3f';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
 import { timeline } from './timeline';
 
 /** Seconds. */
@@ -25,7 +25,6 @@ const GRAVITY = 18;
 /** Teleport: the block is drawn into one pad, then springs up out of the other. */
 const TELEPORT_OUT = 0.2;
 const TELEPORT_IN = 0.28;
-const TELEPORT_SPARKS = [COLORS.teleport, COLORS.teleportGlow, '#ffffff'];
 /** Platform ride: seconds per track cell, eased at both ends. */
 export const CARRY_SECONDS_PER_CELL = 0.13;
 
@@ -51,9 +50,9 @@ interface Playing {
   readonly endRotation: Quaternion;
 }
 
-function teleportSparks(block: BlockState): void {
+function teleportSparks(block: BlockState, colors: readonly string[]): void {
   burst({
-    x: block.x, y: 0.3, z: block.z, count: 14, colors: TELEPORT_SPARKS,
+    x: block.x, y: 0.3, z: block.z, count: 14, colors,
     speed: [0.3, 1], lift: [1.5, 3.2], size: [0.04, 0.08], life: 0.55, gravity: 2, spread: 0.5,
   });
 }
@@ -72,6 +71,8 @@ function landingDust(block: BlockState): void {
  * otherwise it sits at the logical position. Nothing here decides game state.
  */
 export function Block() {
+  const { palette } = useBiomeTheme();
+  const sparks = [palette.teleport, palette.teleportGlow, '#ffffff'];
   const skin = skinById(useProgressStore((s) => s.skin));
   const squashGroup = useRef<Group>(null);
   const mesh = useRef<Mesh>(null);
@@ -194,8 +195,8 @@ export function Block() {
       if (!current.sparked) {
         current.sparked = true;
         playSound('teleport');
-        teleportSparks(current.landed);
-        teleportSparks(current.event.to.block);
+        teleportSparks(current.landed, sparks);
+        teleportSparks(current.event.to.block, sparks);
       }
       if (after < TELEPORT_OUT) {
         const k = easeInQuad(after / TELEPORT_OUT);

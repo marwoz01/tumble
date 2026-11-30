@@ -140,6 +140,13 @@ export function isBiomeUnlocked(biomeIndex: number, completed: Readonly<Record<s
   return biomeProgress(biomeIndex - 1, completed).completed >= LEVELS_TO_UNLOCK_NEXT_BIOME;
 }
 
+/** The biome the player is climbing: the furthest open one. */
+export function furthestOpenBiome(completed: Readonly<Record<string, LevelProgress>>): number {
+  let furthest = 0;
+  for (let index = 1; index < BIOME_SECTIONS.length; index++) if (isBiomeUnlocked(index, completed)) furthest = index;
+  return furthest;
+}
+
 /** Levels the previous biome still needs completed before `biomeIndex` opens (0 once it is open). */
 export function levelsMissingToUnlock(biomeIndex: number, completed: Readonly<Record<string, LevelProgress>>): number {
   if (isBiomeUnlocked(biomeIndex, completed)) return 0;

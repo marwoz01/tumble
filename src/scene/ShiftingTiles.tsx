@@ -6,7 +6,7 @@ import type { Cell, Level, TileKind } from '../game/types';
 import { selectTargetState, useGameStore } from '../store/gameStore';
 import { introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
 import { timeline } from './timeline';
 
 const TILE_SIZE = 0.94;
@@ -21,11 +21,11 @@ const GONE_SIZE = 0.7;
 
 type ShiftingKind = 'rhythmA' | 'rhythmB' | 'bridgeOn' | 'bridgeOff';
 
-const BASE_COLOR: Readonly<Record<ShiftingKind, string>> = {
-  rhythmA: COLORS.rhythmA,
-  rhythmB: COLORS.rhythmB,
-  bridgeOn: COLORS.switch,
-  bridgeOff: COLORS.switch,
+const BASE_COLOR: Readonly<Record<ShiftingKind, 'rhythmA' | 'rhythmB' | 'switch'>> = {
+  rhythmA: 'rhythmA',
+  rhythmB: 'rhythmB',
+  bridgeOn: 'switch',
+  bridgeOff: 'switch',
 };
 
 const isShifting = (kind: TileKind): kind is ShiftingKind =>
@@ -34,13 +34,14 @@ const isShifting = (kind: TileKind): kind is ShiftingKind =>
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
 function ShiftingTile({ cell, kind, level }: { cell: Cell; kind: ShiftingKind; level: Level }) {
+  const { palette } = useBiomeTheme();
   const group = useRef<Group>(null);
   const mesh = useRef<Mesh>(null);
   const material = useRef<MeshStandardMaterial>(null);
   const colors = useMemo(() => {
-    const up = new Color(BASE_COLOR[kind]);
-    return { up, down: up.clone().lerp(new Color(COLORS.socket), 0.6) };
-  }, [kind]);
+    const up = new Color(palette[BASE_COLOR[kind]]);
+    return { up, down: up.clone().lerp(new Color(palette.socket), 0.6) };
+  }, [kind, palette]);
   /** 1 = solid, 0 = gone. Null until the first frame, which starts in the current state. */
   const amount = useRef<number | null>(null);
   const wanted = useRef(1);

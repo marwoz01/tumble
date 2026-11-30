@@ -9,6 +9,7 @@ import { useGameStore } from '../store/gameStore';
 import {
   biomeProgress,
   countStars,
+  furthestOpenBiome,
   isBiomeUnlocked,
   levelsMissingToUnlock,
   useProgressStore,
@@ -107,8 +108,7 @@ export function BiomeMapScreen() {
   const count = BIOME_SECTIONS.length;
   const width = Math.min(window.width, sc(440));
   const unlocked = BIOME_SECTIONS.map((_, index) => UNLOCK_ALL_LEVELS || isBiomeUnlocked(index, completed));
-  /** The biome the player is climbing: the furthest open one. */
-  const current = Math.max(0, unlocked.lastIndexOf(true));
+  const current = UNLOCK_ALL_LEVELS ? count - 1 : furthestOpenBiome(completed);
   const pathHeight = PATH_TOP + count * ROW + PATH_BOTTOM;
 
   /** Once both sizes are known, scroll so the current biome sits in the middle of the screen. */

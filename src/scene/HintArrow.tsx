@@ -7,7 +7,7 @@ import { playSound } from '../audio/audio';
 import { useGameStore } from '../store/gameStore';
 import { popScale } from './motion';
 import { useFrame } from './r3f';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
 
 /** Rotation about y that turns the +x-pointing arrow towards a direction. */
 const ANGLE: Readonly<Record<Direction, number>> = {
@@ -25,6 +25,7 @@ const STEP: Readonly<Record<Direction, readonly [number, number]>> = {
 
 /** A golden arrow on the floor next to the block, pointing at the hinted move. */
 export function HintArrow() {
+  const { palette } = useBiomeTheme();
   const group = useRef<Group>(null);
   const shownFor = useRef(0);
 
@@ -57,11 +58,11 @@ export function HintArrow() {
     <group ref={group} visible={false}>
       <mesh position={[-0.12, 0, 0]} castShadow>
         <boxGeometry args={[0.3, 0.06, 0.14]} />
-        <meshStandardMaterial color={COLORS.coin} emissive={COLORS.coin} emissiveIntensity={0.35} />
+        <meshStandardMaterial color={palette.coin} emissive={palette.coin} emissiveIntensity={0.35} />
       </mesh>
       <mesh position={[0.12, 0, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[0.35, 1, 1]} castShadow>
         <coneGeometry args={[0.24, 0.26, 4]} />
-        <meshStandardMaterial color={COLORS.coin} emissive={COLORS.coin} emissiveIntensity={0.35} />
+        <meshStandardMaterial color={palette.coin} emissive={palette.coin} emissiveIntensity={0.35} />
       </mesh>
     </group>
   );

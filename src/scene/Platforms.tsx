@@ -6,7 +6,7 @@ import type { Cell, Level, Platform } from '../game/types';
 import { selectShownState, useGameStore } from '../store/gameStore';
 import { introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
 import { timeline } from './timeline';
 
 const TILE_SIZE = 0.94;
@@ -18,6 +18,7 @@ const RAIL_GAP = 0.18;
 const smoothStep = (t: number) => t * t * (3 - 2 * t);
 
 function Rails({ platform, level }: { platform: Platform; level: Level }) {
+  const { palette } = useBiomeTheme();
   const group = useRef<Group>(null);
   const first = platform.track[0];
   const last = platform.track[platform.track.length - 1];
@@ -34,13 +35,13 @@ function Rails({ platform, level }: { platform: Platform; level: Level }) {
       {[-RAIL_GAP, RAIL_GAP].map((offset) => (
         <mesh key={offset} position={across ? [0, 0, offset] : [offset, 0, 0]} receiveShadow>
           <boxGeometry args={railSize} />
-          <meshStandardMaterial color={COLORS.rail} roughness={0.5} metalness={0.4} />
+          <meshStandardMaterial color={palette.rail} roughness={0.5} metalness={0.4} />
         </mesh>
       ))}
       {platform.track.map((cell) => (
         <mesh key={`${cell.x},${cell.z}`} position={[cell.x - centre.x, -0.04, cell.z - centre.z]} receiveShadow>
           <boxGeometry args={across ? [0.1, 0.04, 0.62] : [0.62, 0.04, 0.1]} />
-          <meshStandardMaterial color={COLORS.socket} roughness={1} />
+          <meshStandardMaterial color={palette.socket} roughness={1} />
         </mesh>
       ))}
     </group>
@@ -48,6 +49,7 @@ function Rails({ platform, level }: { platform: Platform; level: Level }) {
 }
 
 function Ferry({ platform, index, level }: { platform: Platform; index: number; level: Level }) {
+  const { palette } = useBiomeTheme();
   const group = useRef<Group>(null);
   const start = platformCell(platform, false);
 
@@ -74,12 +76,12 @@ function Ferry({ platform, index, level }: { platform: Platform; index: number; 
     <group ref={group} position={[start.x, 0, start.z]} scale={0}>
       <mesh position={[0, -TILE_HEIGHT / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[TILE_SIZE, TILE_HEIGHT, TILE_SIZE]} />
-        <meshStandardMaterial color={COLORS.platform} roughness={0.6} />
+        <meshStandardMaterial color={palette.platform} roughness={0.6} />
       </mesh>
       {/* Lighter inset on top so the platform stands out from the floor. */}
       <mesh position={[0, 0.006, 0]}>
         <boxGeometry args={[TILE_SIZE * 0.7, 0.012, TILE_SIZE * 0.7]} />
-        <meshStandardMaterial color={COLORS.platformTop} roughness={0.5} />
+        <meshStandardMaterial color={palette.platformTop} roughness={0.5} />
       </mesh>
     </group>
   );

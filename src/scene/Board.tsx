@@ -13,7 +13,7 @@ import { useFrame } from './r3f';
 import { Platforms } from './Platforms';
 import { ShiftingTiles } from './ShiftingTiles';
 import { Teleports } from './Teleports';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
 import { timeline } from './timeline';
 
 const TILE_SIZE = 0.94;
@@ -32,6 +32,7 @@ function floorCells(level: Level): Cell[] {
 
 /** All plain floor tiles in one draw call, plus the few special pieces. */
 export function Board({ level }: { level: Level }) {
+  const { palette } = useBiomeTheme();
   const cells = useMemo(() => floorCells(level), [level]);
   const shown = useGameStore(selectShownState);
   const tiles = useRef<InstancedMesh>(null);
@@ -42,8 +43,8 @@ export function Board({ level }: { level: Level }) {
   useLayoutEffect(() => {
     const mesh = tiles.current;
     if (!mesh) return;
-    const light = new Color(COLORS.tileLight);
-    const dark = new Color(COLORS.tileDark);
+    const light = new Color(palette.tileLight);
+    const dark = new Color(palette.tileDark);
     cells.forEach((cell, i) => {
       dummy.position.set(cell.x, -TILE_HEIGHT / 2, cell.z);
       dummy.scale.setScalar(0); // hidden until the intro reaches it
@@ -54,7 +55,7 @@ export function Board({ level }: { level: Level }) {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     settled.current = false;
-  }, [cells, dummy]);
+  }, [cells, dummy, palette]);
 
   useFrame(({ clock }) => {
     const mesh = tiles.current;

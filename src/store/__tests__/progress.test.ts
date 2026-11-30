@@ -1,5 +1,12 @@
 import { BIOME_SECTIONS, LEVELS } from '../../levels';
-import { biomeProgress, isBiomeUnlocked, isLevelOpen, levelsMissingToUnlock, type LevelProgress } from '../progressStore';
+import {
+  biomeProgress,
+  furthestOpenBiome,
+  isBiomeUnlocked,
+  isLevelOpen,
+  levelsMissingToUnlock,
+  type LevelProgress,
+} from '../progressStore';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -64,6 +71,12 @@ describe('unlocking', () => {
     if (!level) throw new Error('no levels');
     const progress = biomeProgress(0, { [level.id]: { bestMoves: level.minMoves + 3 } });
     expect(progress).toEqual({ completed: 1, stars: 0, total: 10 });
+  });
+
+  it('the biome being climbed is the furthest open one', () => {
+    expect(furthestOpenBiome({})).toBe(0);
+    expect(furthestOpenBiome(done(...first(0, 7)))).toBe(1);
+    expect(furthestOpenBiome(done(...first(0, 10), ...first(1, 7)))).toBe(2);
   });
 
   it('knows no biome outside the list', () => {

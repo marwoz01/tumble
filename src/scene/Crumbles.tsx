@@ -4,7 +4,8 @@ import { Color, type Group, type Mesh } from 'three';
 import type { Cell, GameState, Level } from '../game/types';
 import { RESTORE_SECONDS, cellRandom, introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
+import type { ScenePalette } from './biomeThemes';
 import { timeline } from './timeline';
 
 const FALL_SECONDS = 0.9;
@@ -42,10 +43,10 @@ interface Rect {
  * A cracked slab: the tile is split by one crack, and one half split again by a second crack,
  * giving three uneven fragments over a dark base that shows through the cracks.
  */
-function fragmentsFor(cell: Cell): Fragment[] {
+function fragmentsFor(cell: Cell, palette: ScenePalette): Fragment[] {
   const r = (salt: number) => cellRandom(cell.x, cell.z, salt);
-  const light = new Color(COLORS.crumble);
-  const dark = new Color(COLORS.crumbleDark);
+  const light = new Color(palette.crumble);
+  const dark = new Color(palette.crumbleDark);
   const alongX = r(1) < 0.5;
   const cut1 = (r(2) - 0.5) * 0.3;
   const cut2 = (r(3) - 0.5) * 0.4;
@@ -80,10 +81,11 @@ function fragmentsFor(cell: Cell): Fragment[] {
 }
 
 function CrumbleTile({ cell, level, broken }: { cell: Cell; level: Level; broken: boolean }) {
+  const { palette } = useBiomeTheme();
   const group = useRef<Group>(null);
   const pieces = useRef<(Mesh | null)[]>([]);
   const base = useRef<Mesh>(null);
-  const fragments = useMemo(() => fragmentsFor(cell), [cell]);
+  const fragments = useMemo(() => fragmentsFor(cell, palette), [cell, palette]);
   // Already broken when the scene mounts: start in the final state, no fall animation.
   const fallingFor = useRef(broken ? FALL_SECONDS : 0);
 
@@ -132,7 +134,7 @@ function CrumbleTile({ cell, level, broken }: { cell: Cell; level: Level; broken
     <group ref={group} position={[cell.x, 0, cell.z]}>
       <mesh ref={base} position={[0, BASE_Y, 0]} receiveShadow>
         <boxGeometry args={[0.9, 0.05, 0.9]} />
-        <meshStandardMaterial color={COLORS.crumbleBase} roughness={1} />
+        <meshStandardMaterial color={palette.crumbleBase} roughness={1} />
       </mesh>
       {fragments.map((f, i) => (
         <mesh

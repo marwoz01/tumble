@@ -2,12 +2,13 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Object3D, type DirectionalLight } from 'three';
 
 import type { Level } from '../game/types';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
 
 const SHADOW_MAP_SIZE = 1024;
 
 /** Soft sky light plus one sun casting a shadow sized to the board. */
 export function Lights({ level }: { level: Level }) {
+  const { palette } = useBiomeTheme();
   const sun = useRef<DirectionalLight>(null);
   const target = useMemo(() => new Object3D(), []);
   const cx = (level.width - 1) / 2;
@@ -33,13 +34,13 @@ export function Lights({ level }: { level: Level }) {
 
   return (
     <>
-      <hemisphereLight args={[COLORS.skyLight, COLORS.groundLight, 1.6]} />
+      <hemisphereLight args={[palette.skyLight, palette.groundLight, 1.6]} />
       <primitive object={target} />
       <directionalLight
         ref={sun}
         position={[cx - 4, 12, cz + 6]}
         intensity={2.2}
-        color={COLORS.sun}
+        color={palette.sun}
         castShadow
         shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
         shadow-bias={-0.0005}

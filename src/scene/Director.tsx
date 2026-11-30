@@ -5,10 +5,9 @@ import { introDuration } from './motion';
 import { playSound, vary } from '../audio/audio';
 import { burst, clearParticles } from './Particles';
 import { useFrame } from './r3f';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
 import { timeline } from './timeline';
 
-const CONFETTI = [COLORS.block, COLORS.coin, '#5aa6d6', '#7cc07a', '#fff4e0', '#c77dd8'];
 
 function eachBit(bits: number, visit: (index: number) => void): void {
   for (let i = 0; bits >> i !== 0; i++) if ((bits >> i) & 1) visit(i);
@@ -19,6 +18,8 @@ function eachBit(bits: number, visit: (index: number) => void): void {
  * Must be the first child of the Canvas so its frame callback runs before the pieces read `timeline`.
  */
 export function Director() {
+  const { palette } = useBiomeTheme();
+  const confetti = [palette.block, palette.coin, '#5aa6d6', '#7cc07a', '#fff4e0', '#c77dd8'];
   const seen = useRef({ intro: -1, epoch: -1, win: false, coins: 0, broken: 0, switched: 0 });
 
   useFrame(({ clock }) => {
@@ -62,7 +63,7 @@ export function Director() {
       if (!coin) return;
       playSound('coin', { rate: vary(0.04) });
       burst({
-        x: coin.x, y: 0.6, z: coin.z, count: 16, colors: [COLORS.coin, '#fff2b0'],
+        x: coin.x, y: 0.6, z: coin.z, count: 16, colors: [palette.coin, '#fff2b0'],
         speed: [1.2, 2.6], lift: [1.5, 3.5], size: [0.05, 0.09], life: 0.6, gravity: 6,
       });
     });
@@ -71,7 +72,7 @@ export function Director() {
       if (!cell) return;
       playSound('crumble', { rate: vary() });
       burst({
-        x: cell.x, y: -0.05, z: cell.z, count: 12, colors: [COLORS.crumble, COLORS.crumbleDark, '#e4d8c3'],
+        x: cell.x, y: -0.05, z: cell.z, count: 12, colors: [palette.crumble, palette.crumbleDark, '#e4d8c3'],
         speed: [0.4, 1.4], lift: [0.5, 1.8], size: [0.05, 0.11], life: 0.7, gravity: 9, spread: 0.6,
       });
     });
@@ -79,13 +80,13 @@ export function Director() {
       playSound('switch');
       for (const cell of level.buttons) {
         burst({
-          x: cell.x, y: 0.1, z: cell.z, count: 10, colors: [COLORS.switch, COLORS.switchLight, '#ffffff'],
+          x: cell.x, y: 0.1, z: cell.z, count: 10, colors: [palette.switch, palette.switchLight, '#ffffff'],
           speed: [1, 2.2], lift: [0.6, 1.6], size: [0.04, 0.08], life: 0.45, gravity: 5,
         });
       }
       for (const cell of level.bridges) {
         burst({
-          x: cell.x, y: 0, z: cell.z, count: 3, colors: [COLORS.switchLight, '#ffffff'],
+          x: cell.x, y: 0, z: cell.z, count: 3, colors: [palette.switchLight, '#ffffff'],
           speed: [0.2, 0.6], lift: [0.8, 1.6], size: [0.03, 0.06], life: 0.4, gravity: 2, spread: 0.7,
         });
       }
@@ -95,7 +96,7 @@ export function Director() {
       playSound('win');
       const { x, z } = level.goal;
       burst({
-        x, y: 0.2, z, count: 90, colors: CONFETTI, flat: true,
+        x, y: 0.2, z, count: 90, colors: confetti, flat: true,
         speed: [1.5, 4.2], lift: [5, 9], size: [0.09, 0.15], life: 1.9, gravity: 9, spread: 0.4,
       });
     }

@@ -3,13 +3,14 @@ import { StyleSheet } from 'react-native';
 import { BackSide, Color, Float32BufferAttribute, Quaternion, SphereGeometry, type Group, type Mesh } from 'three';
 
 import type { BlockState, Direction } from '../game/types';
-import { useProgressStore } from '../store/progressStore';
+import { furthestOpenBiome, useProgressStore } from '../store/progressStore';
+import { BiomeThemeProvider, useBiomeTheme } from './BiomeTheme';
+import { themeOfBiome } from './biomeThemes';
 import { createPose, easeRoll, restPose, rollMotion, rollPose } from './blockPose';
 import { Particles, burst, clearParticles } from './Particles';
 import { Canvas, useFrame, useThree } from './r3f';
 import { SkinLook } from './SkinLook';
 import { skinById } from './skins';
-import { COLORS } from './theme';
 import { roll } from '../game/block';
 
 /** The block's lap around the island: two rolls along each side of a 4 × 4 square. */
@@ -26,13 +27,16 @@ const DRIFTERS = [
   { x: 1.2, y: 0.9, z: -2.3, phase: 2.3 },
 ];
 
-/** A big inside-out sphere painted from a warm horizon to a pale sky. */
+/** A big inside-out sphere painted from the biome's sky down to its horizon, a little darker below. */
 function Sky() {
+  const { sky, palette } = useBiomeTheme();
+  const [skyTop, skyHorizon] = sky;
+  const ground = palette.groundLight;
   const geometry = useMemo(() => {
     const sphere = new SphereGeometry(60, 24, 16);
-    const top = new Color('#fdf3e3');
-    const horizon = new Color('#f6c9a4');
-    const bottom = new Color('#e8a98a');
+    const top = new Color(skyTop);
+    const horizon = new Color(skyHorizon);
+    const bottom = horizon.clone().lerp(new Color(ground), 0.45);
     const position = sphere.getAttribute('position');
     const colors: number[] = [];
     const color = new Color();
@@ -44,7 +48,7 @@ function Sky() {
     }
     sphere.setAttribute('color', new Float32BufferAttribute(colors, 3));
     return sphere;
-  }, []);
+  }, [skyTop, skyHorizon, ground]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry}>
@@ -54,6 +58,7 @@ function Sky() {
 }
 
 function Island() {
+  const { palette } = useBiomeTheme();
   const island = useRef<Group>(null);
   const drifters = useRef<(Mesh | null)[]>([]);
   const block = useRef<Mesh>(null);
@@ -112,7 +117,7 @@ function Island() {
       tiles.push(
         <mesh key={`${x},${z}`} position={[x, -0.15, z]} receiveShadow castShadow={corner}>
           <boxGeometry args={[0.94, 0.3, 0.94]} />
-          <meshStandardMaterial color={(x + z) % 2 === 0 ? COLORS.tileLight : COLORS.tileDark} roughness={0.9} />
+          <meshStandardMaterial color={(x + z) % 2 === 0 ? palette.tileLight : palette.tileDark} roughness={0.9} />
         </mesh>,
       );
     }
@@ -125,7 +130,7 @@ function Island() {
         {/* Rocky underside, so the island floats. */}
         <mesh position={[1.5, -0.9, 1.5]} rotation={[Math.PI, Math.PI / 4, 0]}>
           <coneGeometry args={[2.6, 1.6, 4]} />
-          <meshStandardMaterial color="#b49a7c" roughness={1} flatShading />
+          <meshStandardMaterial color={palette.groundLight} roughness={1} flatShading />
         </mesh>
         <mesh key={skin.id} ref={block} castShadow>
           <boxGeometry args={[1, 2, 1]} />
@@ -141,22 +146,37 @@ function Island() {
           position={[d.x, d.y, d.z]}
         >
           <boxGeometry args={[0.8, 0.24, 0.8]} />
-          <meshStandardMaterial color={i % 2 === 0 ? COLORS.tileLight : COLORS.crumble} roughness={0.9} />
+          <meshStandardMaterial color={i % 2 === 0 ? palette.tileLight : palette.crumble} roughness={0.9} />
         </mesh>
       ))}
     </>
   );
 }
 
-/** The live backdrop of the home screen: a floating island with the player's block rolling laps on it. */
+function HomeLights() {
+  const { palette } = useBiomeTheme();
+  return (
+    <>
+      <hemisphereLight args={[palette.skyLight, palette.groundLight, 1.5]} />
+      <directionalLight position={[5, 10, 4]} intensity={2.1} color={palette.sun} castShadow shadow-mapSize={[1024, 1024]} />
+    </>
+  );
+}
+
+/**
+ * The live backdrop of the home screen: a floating island with the player's block rolling laps on it,
+ * dressed as the biome the player has reached.
+ */
 export function HomeScene() {
+  const theme = themeOfBiome(furthestOpenBiome(useProgressStore((s) => s.completed)));
   return (
     <Canvas style={StyleSheet.absoluteFill} shadows camera={{ position: [15, 11.5, 16.5], fov: 30 }}>
-      <Sky />
-      <hemisphereLight args={[COLORS.skyLight, '#e0a080', 1.5]} />
-      <directionalLight position={[5, 10, 4]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} />
-      <Island />
-      <Particles />
+      <BiomeThemeProvider theme={theme}>
+        <Sky />
+        <HomeLights />
+        <Island />
+        <Particles />
+      </BiomeThemeProvider>
     </Canvas>
   );
 }

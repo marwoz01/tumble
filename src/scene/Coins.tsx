@@ -4,7 +4,7 @@ import type { Group } from 'three';
 import type { Cell, GameState, Level } from '../game/types';
 import { RESTORE_SECONDS, introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
 import { timeline } from './timeline';
 
 const HOVER = 0.5;
@@ -13,6 +13,7 @@ const PICKUP_SECONDS = 0.3;
 const AFTER_TILE = 0.15;
 
 function Coin({ cell, level, collected, phase }: { cell: Cell; level: Level; collected: boolean; phase: number }) {
+  const { palette } = useBiomeTheme();
   const group = useRef<Group>(null);
   // Already collected when the scene mounts: start in the final state, no pickup animation.
   const pickedFor = useRef(collected ? PICKUP_SECONDS : 0);
@@ -49,10 +50,10 @@ function Coin({ cell, level, collected, phase }: { cell: Cell; level: Level; col
       <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[0.26, 0.26, 0.07, 24]} />
         <meshStandardMaterial
-          color={COLORS.coin}
+          color={palette.coin}
           metalness={0.55}
           roughness={0.3}
-          emissive={COLORS.coin}
+          emissive={palette.coin}
           emissiveIntensity={0.15}
         />
       </mesh>

@@ -4,13 +4,14 @@ import type { Group, MeshStandardMaterial } from 'three';
 import type { Cell, Level } from '../game/types';
 import { introDelay, popScale } from './motion';
 import { useFrame } from './r3f';
-import { COLORS } from './theme';
+import { useBiomeTheme } from './BiomeTheme';
 import { timeline } from './timeline';
 
 /** Seconds after its tile appears. */
 const AFTER_TILE = 0.1;
 
 function Pad({ cell, level, phase }: { cell: Cell; level: Level; phase: number }) {
+  const { palette } = useBiomeTheme();
   const group = useRef<Group>(null);
   const ring = useRef<Group>(null);
   const glow = useRef<MeshStandardMaterial>(null);
@@ -29,7 +30,7 @@ function Pad({ cell, level, phase }: { cell: Cell; level: Level; phase: number }
     <group ref={group} position={[cell.x, 0, cell.z]} scale={0}>
       <mesh position={[0, 0.012, 0]} receiveShadow>
         <cylinderGeometry args={[0.3, 0.3, 0.02, 32]} />
-        <meshStandardMaterial ref={glow} color={COLORS.teleportGlow} emissive={COLORS.teleport} emissiveIntensity={0.6} />
+        <meshStandardMaterial ref={glow} color={palette.teleportGlow} emissive={palette.teleport} emissiveIntensity={0.6} />
       </mesh>
       <group ref={ring}>
         {/* A ring of four little stones, so its turning is visible from above. */}
@@ -41,7 +42,7 @@ function Pad({ cell, level, phase }: { cell: Cell; level: Level; phase: number }
             castShadow
           >
             <boxGeometry args={[0.08, 0.06, 0.2]} />
-            <meshStandardMaterial color={COLORS.teleport} roughness={0.4} metalness={0.2} />
+            <meshStandardMaterial color={palette.teleport} roughness={0.4} metalness={0.2} />
           </mesh>
         ))}
       </group>
