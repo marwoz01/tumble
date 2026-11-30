@@ -1,16 +1,17 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
 import { localize } from '../i18n/language';
-import { BIOMES } from '../levels/biomes';
 import { SkinPreview } from '../scene/SkinPreview';
 import { isSkinOwned, skinById, skinForCode, visibleSkins, type Skin } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
 import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
+import { SkinAction } from './SkinAction';
+import { SkinViewer } from './SkinViewer';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
@@ -70,29 +71,17 @@ export function SkinsScreen() {
   const wallet = useProgressStore((s) => s.wallet);
   const selected = useProgressStore((s) => s.skin);
   const owned = useProgressStore((s) => s.ownedSkins);
-  const setSkin = useProgressStore((s) => s.setSkin);
-  const buySkin = useProgressStore((s) => s.buySkin);
   const showHome = useGameStore((s) => s.showHome);
   const [previewId, setPreviewId] = useState(selected);
+  const [viewing, setViewing] = useState(false);
   const preview = skinById(previewId);
   const secret = useSecretCode((skin) => setPreviewId(skin.id));
+  const skins = visibleSkins(owned);
+  const closeViewer = useCallback(() => setViewing(false), []);
 
-  const previewOwned = isSkinOwned(preview, owned);
-  const wearing = preview.id === selected;
-  let action = (
-    <Button label={STRINGS.wearing} disabled onPress={() => undefined} />
-  );
-  if (previewOwned && !wearing) action = <Button label={STRINGS.wear} variant="primary" onPress={() => setSkin(preview.id)} />;
-  const previewBiome = BIOMES.find((biome) => biome.id === preview.biome);
-  if (!previewOwned && previewBiome) {
-    action = <Button label={STRINGS.biomeSkinLocked(localize(previewBiome.name))} disabled onPress={() => undefined} />;
-  } else if (!previewOwned) {
-    action =
-      wallet >= preview.cost ? (
-        <Button label={STRINGS.buy(preview.cost)} variant="primary" onPress={() => buySkin(preview.id, preview.cost) && playSound('purchase')} />
-      ) : (
-        <Button label={STRINGS.tooExpensive(preview.cost - wallet)} disabled onPress={() => undefined} />
-      );
+  // The viewer replaces the screen (one 3D canvas at a time); back in the shop, the last skin viewed stays previewed.
+  if (viewing) {
+    return <SkinViewer skinId={preview.id} skinIds={skins.map((s) => s.id)} onChange={setPreviewId} onClose={closeViewer} />;
   }
 
   return (
@@ -125,16 +114,29 @@ export function SkinsScreen() {
         <Text style={[styles.codeMessage, secret.message.ok && styles.codeMessageOk]}>{secret.message.text}</Text>
       )}
 
-      <SkinPreview skin={preview} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={STRINGS.viewSkin}
+        onPress={() => {
+          playSound('tap');
+          setViewing(true);
+        }}
+        style={({ pressed }) => [pressed && styles.pressed]}
+      >
+        <SkinPreview skin={preview} />
+        <View style={styles.zoom} pointerEvents="none">
+          <Text style={styles.zoomText}>⤢</Text>
+        </View>
+      </Pressable>
       <View style={styles.previewBar}>
         <Text style={styles.previewName} testID="preview-name">
           {localize(preview.name)}
         </Text>
-        {action}
+        <SkinAction skin={preview} />
       </View>
 
       <ScrollView contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + sc(24) }]}>
-        {visibleSkins(owned).map((skin) => {
+        {skins.map((skin) => {
           const has = isSkinOwned(skin, owned);
           const active = skin.id === selected;
           return (
@@ -194,6 +196,20 @@ const styles = scaledStyles({
     gap: 12,
   },
   previewName: { fontSize: 22, fontWeight: '800', color: UI.ink, flexShrink: 1 },
+  zoom: {
+    position: 'absolute',
+    right: 16,
+    bottom: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: UI.card,
+    borderWidth: 1,
+    borderColor: '#e2d8c8',
+  },
+  zoomText: { fontSize: 20, fontWeight: '900', color: UI.ink },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
