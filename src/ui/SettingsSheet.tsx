@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useSettingsStore } from '../store/settingsStore';
+import { scaledStyles } from './scale';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -55,7 +56,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   backdrop: {
     position: 'absolute',
     top: 0,

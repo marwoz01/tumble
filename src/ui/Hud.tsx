@@ -5,13 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { selectShownState, useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
 import { HINT_PRICE } from '../store/rewards';
+import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 
 /** Heights the HUD covers, so the camera can fit the board between them. */
-export const HUD_TOP_HEIGHT = 64;
-export const HUD_BOTTOM_HEIGHT = 76;
+export const HUD_TOP_HEIGHT = sc(64);
+export const HUD_BOTTOM_HEIGHT = sc(76);
 
 function countBits(bits: number): number {
   let count = 0;
@@ -51,7 +52,7 @@ export function Hud() {
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-      <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + 8 }]}>
+      <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + sc(8) }]}>
         <Button label={STRINGS.levels} onPress={showLevels} />
         <View style={styles.title}>
           <Text style={styles.levelNumber}>{STRINGS.level(levelIndex + 1)}</Text>
@@ -72,7 +73,7 @@ export function Hud() {
           </Text>
         </View>
       </View>
-      <View pointerEvents="box-none" style={[styles.bottomArea, { paddingBottom: insets.bottom + 12 }]}>
+      <View pointerEvents="box-none" style={[styles.bottomArea, { paddingBottom: insets.bottom + sc(12) }]}>
         {stuck && <Text style={styles.stuck}>{STRINGS.stuck}</Text>}
         <View pointerEvents="box-none" style={styles.bottom}>
           <Button label={`↻  ${STRINGS.restart}`} variant={stuck ? 'primary' : 'secondary'} onPress={restart} />
@@ -87,7 +88,7 @@ export function Hud() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   top: {
     position: 'absolute',
     top: 0,

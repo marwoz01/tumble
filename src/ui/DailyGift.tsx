@@ -5,6 +5,7 @@ import { playSound } from '../audio/audio';
 import { feedback } from '../store/feedback';
 import { useProgressStore } from '../store/progressStore';
 import { DAILY_GIFTS, dayNumber, giftStatus, type Reward } from '../store/rewards';
+import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -15,7 +16,7 @@ function RewardView({ reward, big }: { reward: Reward; big: boolean }) {
     <View style={styles.reward}>
       {reward.coins > 0 && (
         <View style={styles.rewardRow}>
-          <CoinIcon size={big ? 30 : 22} />
+          <CoinIcon size={sc(big ? 30 : 22)} />
           <Text style={[styles.rewardText, big && styles.rewardTextBig]}>{reward.coins}</Text>
         </View>
       )}
@@ -130,7 +131,7 @@ export function DailyGift({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   backdrop: {
     position: 'absolute',
     top: 0,

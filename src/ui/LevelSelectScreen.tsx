@@ -4,7 +4,6 @@ import {
   Easing,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -18,6 +17,7 @@ import { LEVELS, PACK_SECTIONS } from '../levels';
 import { skinById } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
 import { countStars, isUnlocked, useProgressStore } from '../store/progressStore';
+import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { STRINGS } from './strings';
@@ -117,7 +117,7 @@ function LevelNode({ index, state, onPress }: { index: number; state: NodeState;
         <View style={styles.node}>
           <View style={[styles.tile, styles.tileEdge, { backgroundColor: colors.edge }]} />
           <View
-            style={[styles.tile, { backgroundColor: colors.face, transform: [{ translateY: pressed ? DEPTH - 2 : 0 }] }]}
+            style={[styles.tile, { backgroundColor: colors.face, transform: [{ translateY: pressed ? sc(DEPTH - 2) : 0 }] }]}
           >
             <View style={styles.tileShine} />
             <Text style={[styles.number, { color: colors.ink }]}>{locked ? '🔒' : index + 1}</Text>
@@ -143,7 +143,7 @@ export function LevelSelectScreen() {
   const openLevel = useGameStore((s) => s.openLevel);
   const showHome = useGameStore((s) => s.showHome);
   const stars = countStars(LEVELS, completed);
-  const width = Math.min(window.width, 440);
+  const width = Math.min(window.width, sc(440));
   const firstOpen = LEVELS.findIndex((level) => completed[level.id] === undefined);
   const current = firstOpen < 0 ? LEVELS.length - 1 : firstOpen;
   const scroll = useRef<ScrollViewInstance>(null);
@@ -159,7 +159,7 @@ export function LevelSelectScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.topBar, { paddingTop: insets.top + sc(8) }]}>
         <Button label="←" accessibilityLabel={STRINGS.back} onPress={showHome} />
         <View style={styles.titleBox}>
           <Text style={styles.title}>{STRINGS.levels}</Text>
@@ -168,11 +168,11 @@ export function LevelSelectScreen() {
         <WalletPill amount={wallet} />
       </View>
 
-      <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}>
+      <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + sc(40) }]}>
         {PACK_SECTIONS.map((pack, packIndex) => {
           const packStars = pack.levelIndices.filter((i) => stateOf(i) === 'perfect').length;
           const accent = PACK_COLORS[packIndex % PACK_COLORS.length] ?? UI.accent;
-          const height = pack.levelIndices.length * ROW + 10;
+          const height = sc(pack.levelIndices.length * ROW + 10);
           return (
             <View
               key={pack.id}
@@ -182,7 +182,7 @@ export function LevelSelectScreen() {
                 if (scrolled.current || !pack.levelIndices.includes(current)) return;
                 scrolled.current = true;
                 const row = pack.levelIndices.indexOf(current);
-                const y = event.nativeEvent.layout.y + 80 + row * ROW - window.height * 0.4;
+                const y = event.nativeEvent.layout.y + sc(80 + row * ROW) - window.height * 0.4;
                 scroll.current?.scrollTo({ y: Math.max(0, y), animated: false });
               }}
             >
@@ -198,7 +198,7 @@ export function LevelSelectScreen() {
                 {pack.levelIndices.map((index, row) => {
                   const x = width * (ZIGZAG[row % ZIGZAG.length] ?? 0.5);
                   const nextX = width * (ZIGZAG[(row + 1) % ZIGZAG.length] ?? 0.5);
-                  const y = row * ROW + 14;
+                  const y = sc(row * ROW + 14);
                   const last = row === pack.levelIndices.length - 1;
                   return (
                     <View key={index}>
@@ -209,11 +209,11 @@ export function LevelSelectScreen() {
                             style={[
                               styles.dot,
                               index < current && styles.dotDone,
-                              { left: x + (nextX - x) * t - 4, top: y + TILE / 2 + ROW * t - 4 },
+                              { left: x + (nextX - x) * t - sc(4), top: y + sc(TILE / 2 + ROW * t - 4) },
                             ]}
                           />
                         ))}
-                      <View style={[styles.nodeSlot, { left: x - TILE / 2, top: y }]}>
+                      <View style={[styles.nodeSlot, { left: x - sc(TILE / 2), top: y }]}>
                         <Appear delay={Math.min(Math.abs(index - current), 12) * 45}>
                           <LevelNode index={index} state={stateOf(index)} onPress={() => openLevel(index)} />
                         </Appear>
@@ -230,7 +230,7 @@ export function LevelSelectScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   screen: { flex: 1, backgroundColor: UI.background },
   topBar: {
     flexDirection: 'row',

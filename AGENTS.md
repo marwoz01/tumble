@@ -40,6 +40,8 @@ A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameSto
 - Lint: `npm run lint` (ESLint flat config, `eslint-config-expo`).
 - Languages: Polish and English, picked from the device language (`src/i18n/language.ts`; web preview: `?lang=en`).
   Every user-facing text goes into both `PL` and `EN` in `src/ui/strings.ts`; pack and skin names are `Localized` records.
+- Tablets: UI lengths scale with `UI_SCALE` (`src/ui/scale.ts`, exactly 1 on phones). Create UI styles with
+  `scaledStyles(...)` instead of `StyleSheet.create`, and wrap lengths computed in code with `sc(...)`.
 - Store assets: `npm run icons` redraws the icon, splash and Play feature graphic (`scripts/make-icons.mjs`);
   `npm run screenshots` writes store screenshots to `store/screenshots/` (heavy: WebGL on the CPU). Listing texts and
   privacy policy: `store/listing.md`, `store/privacy-policy.md`.

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
@@ -8,6 +8,7 @@ import { SkinPreview } from '../scene/SkinPreview';
 import { isSkinOwned, skinById, skinForCode, visibleSkins, type Skin } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
+import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -92,7 +93,7 @@ export function SkinsScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + sc(8) }]}>
         <Button label={STRINGS.back} onPress={showHome} />
         <Pressable style={styles.titleBox} onPress={secret.tapTitle} accessibilityRole="header">
           <Text style={styles.title}>{STRINGS.skins}</Text>
@@ -128,7 +129,7 @@ export function SkinsScreen() {
         {action}
       </View>
 
-      <ScrollView contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + 24 }]}>
+      <ScrollView contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + sc(24) }]}>
         {visibleSkins(owned).map((skin) => {
           const has = isSkinOwned(skin, owned);
           const active = skin.id === selected;
@@ -159,7 +160,7 @@ export function SkinsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   screen: { flex: 1, backgroundColor: UI.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
   titleBox: { flex: 1 },

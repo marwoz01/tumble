@@ -60,11 +60,12 @@ Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadz
 - ✅ Identyfikatory (`com.marcelgames.tumble`), iPad (pełny ekran, pion), `eas.json` z profilami i auto-numeracją buildów.
 - ✅ Ikona, ikona adaptacyjna i monochromatyczna Androida, splash, grafika do Play – `npm run icons`.
 - ✅ Polski i angielski według języka urządzenia (z nazwami paczek i skórek).
+- ✅ iPad: interfejs i plansza skalowane na tabletach (`src/ui/scale.ts`), na telefonach bez zmian.
 - ✅ ErrorBoundary zamiast białego ekranu; przełącznik wyciszenia iPhone'a wycisza grę.
 - ✅ Teksty do sklepów i polityka prywatności (`store/`), zrzuty ekranu – `npm run screenshots`.
 - Do zrobienia po stronie kont: `eas init`, polityka prywatności pod publicznym adresem, zamknięte testy w Play
   (12 testerów × 14 dni dla nowego konta osobistego), aktualizacje OTA (`eas update:configure`), raporty awarii (Sentry).
-- Do sprawdzenia na prawdziwych telefonach: płynność na słabym Androidzie (3 sceny z cieniami), wygląd na iPadzie.
+- Do sprawdzenia na prawdziwych urządzeniach: płynność na słabym Androidzie (3 sceny z cieniami), iPad mini i tablety z Androidem.
 
 ## Etap 5 – monetyzacja
 

@@ -7,6 +7,7 @@ import { playSound } from '../audio/audio';
 import { feedback } from '../store/feedback';
 import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
+import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -18,8 +19,8 @@ const CARD_DELAY_MS = 550;
 const COINS_DELAY_MS = CARD_DELAY_MS + 700;
 const COIN_FLIGHT_MS = 650;
 const COIN_STAGGER_MS = 70;
-const COIN_SIZE = 26;
-const PILL_HEIGHT = 34;
+const COIN_SIZE = sc(26);
+const PILL_HEIGHT = sc(34);
 
 interface FlyingCoin {
   readonly progress: Animated.Value;
@@ -138,9 +139,9 @@ export function WinOverlay() {
   const perfect = moves <= minMoves;
   // Flight path: from the middle of the card to the wallet in the top-right corner.
   const startX = window.width / 2 - COIN_SIZE / 2;
-  const startY = window.height / 2 + 20;
-  const endX = window.width - 16 - pillWidth + 5;
-  const endY = insets.top + 12 + (PILL_HEIGHT - COIN_SIZE) / 2;
+  const startY = window.height / 2 + sc(20);
+  const endX = window.width - sc(16) - pillWidth + sc(5);
+  const endY = insets.top + sc(12) + (PILL_HEIGHT - COIN_SIZE) / 2;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -193,7 +194,7 @@ export function WinOverlay() {
             >
               {reward.coins > 0 && (
                 <View style={styles.payoutRow}>
-                  <CoinIcon size={30} />
+                  <CoinIcon size={sc(30)} />
                   <Text style={styles.payoutCoins}>+{reward.coins}</Text>
                 </View>
               )}
@@ -219,7 +220,7 @@ export function WinOverlay() {
         </Animated.View>
       </View>
 
-      <Animated.View style={[styles.walletSlot, { top: insets.top + 12, opacity: backdrop }]} pointerEvents="none">
+      <Animated.View style={[styles.walletSlot, { top: insets.top + sc(12), opacity: backdrop }]} pointerEvents="none">
         <WalletPill amount={shower.shown} onLayout={(event) => setPillWidth(event.nativeEvent.layout.width)} />
       </Animated.View>
 
@@ -256,7 +257,7 @@ export function WinOverlay() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   backdrop: {
     position: 'absolute',
     top: 0,

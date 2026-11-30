@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 
+import { sc, scaledStyles } from './scale';
 import { UI } from './theme';
 
 /** A small gold coin drawn with views: rim, face and a shine. */
-export function CoinIcon({ size = 22 }: { size?: number }) {
+export function CoinIcon({ size = sc(22) }: { size?: number }) {
   return (
     <View style={[styles.coin, { width: size, height: size, borderRadius: size / 2, borderWidth: Math.max(2, size * 0.12) }]}>
       <View style={[styles.coinInner, { width: size * 0.42, height: size * 0.42, borderRadius: size }]} />
@@ -41,7 +42,7 @@ export function WalletPill({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   coin: {
     backgroundColor: '#f2c23a',
     borderColor: '#c98d12',

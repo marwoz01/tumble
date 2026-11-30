@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { scaledStyles } from './scale';
 import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -56,7 +57,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   fill: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16, backgroundColor: UI.background },
   title: { fontSize: 22, fontWeight: '800', color: UI.ink, textAlign: 'center' },

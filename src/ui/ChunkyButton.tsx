@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { playSound } from '../audio/audio';
+import { sc, scaledStyles } from './scale';
 import { UI } from './theme';
 
 const DEPTH = 6;
@@ -52,7 +53,7 @@ export function ChunkyButton({
               style={[
                 round ? styles.round : styles.pill,
                 styles.face,
-                { backgroundColor: color, transform: [{ translateY: pressed ? DEPTH - 1 : 0 }] },
+                { backgroundColor: color, transform: [{ translateY: pressed ? sc(DEPTH - 1) : 0 }] },
               ]}
             >
               <View style={[styles.shine, round && styles.shineRound]} />
@@ -67,7 +68,7 @@ export function ChunkyButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   wrap: { alignItems: 'center', gap: 6 },
   pillBox: { height: 68 + DEPTH, minWidth: 240 },
   roundBox: { width: 64, height: 64 + DEPTH },

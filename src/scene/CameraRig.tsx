@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 
 import type { Level } from '../game/types';
+import { sc } from '../ui/scale';
 import { useThree } from './r3f';
 import { CAMERA_DIRECTION, screenBasis, type Vec3 } from './view';
 
@@ -11,8 +12,9 @@ export interface ViewInsets {
 }
 
 const DISTANCE = 30;
-const MARGIN = 24;
-const MAX_ZOOM = 90;
+// Grow with the interface on tablets, so the board fills the bigger screen too.
+const MARGIN = sc(24);
+const MAX_ZOOM = sc(90);
 
 /** Isometric orthographic camera, zoomed and centred so the whole board fits the free area. */
 export function CameraRig({ level, insets }: { level: Level; insets: ViewInsets }) {

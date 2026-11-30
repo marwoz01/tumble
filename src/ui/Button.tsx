@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import { playSound } from '../audio/audio';
+import { scaledStyles } from './scale';
 import { UI } from './theme';
 
 interface Props {
@@ -36,7 +37,7 @@ export function Button({ label, accessibilityLabel, onPress, variant = 'secondar
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   base: {
     paddingHorizontal: 18,
     paddingVertical: 12,

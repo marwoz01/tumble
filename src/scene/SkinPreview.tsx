@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet } from 'react-native';
 import type { Group, Mesh } from 'three';
 
+import { scaledStyles } from '../ui/scale';
 import { Particles, clearParticles } from './Particles';
 import { Canvas, useFrame, useThree } from './r3f';
 import { SkinLook } from './SkinLook';
@@ -51,6 +51,6 @@ export function SkinPreview({ skin }: { skin: Skin }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   canvas: { height: 230, width: '100%' },
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LEVELS } from '../levels';
@@ -7,6 +7,7 @@ import { HomeScene } from '../scene/HomeScene';
 import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
 import { dayNumber, giftStatus } from '../store/rewards';
+import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { ChunkyButton } from './ChunkyButton';
 import { DailyGift } from './DailyGift';
@@ -58,7 +59,7 @@ export function HomeScreen() {
     <View style={styles.screen}>
       <HomeScene />
 
-      <View style={[styles.topBar, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">
+      <View style={[styles.topBar, { paddingTop: insets.top + sc(10) }]} pointerEvents="box-none">
         <Button label="⚙️" accessibilityLabel={STRINGS.settings} onPress={() => setSettingsOpen(true)} />
         <WalletPill amount={wallet} />
       </View>
@@ -67,7 +68,7 @@ export function HomeScreen() {
         pointerEvents="none"
         style={[
           styles.titleBox,
-          { top: insets.top + 84 },
+          { top: insets.top + sc(84) },
           {
             opacity: intro,
             transform: [
@@ -81,7 +82,7 @@ export function HomeScreen() {
         <Text style={styles.title}>{STRINGS.appTitle}</Text>
       </Animated.View>
 
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + 28 }]} pointerEvents="box-none">
+      <View style={[styles.bottom, { paddingBottom: insets.bottom + sc(28) }]} pointerEvents="box-none">
         <Animated.View style={{ transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
           <ChunkyButton
             label={`▶  ${STRINGS.level(next + 1)}`}
@@ -124,7 +125,7 @@ export function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = scaledStyles({
   screen: { flex: 1, backgroundColor: UI.background },
   topBar: {
     position: 'absolute',
