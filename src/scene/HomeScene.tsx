@@ -7,10 +7,13 @@ import { furthestOpenBiome, useProgressStore } from '../store/progressStore';
 import { BiomeThemeProvider, useBiomeTheme } from './BiomeTheme';
 import { themeOfBiome } from './biomeThemes';
 import { createPose, easeRoll, restPose, rollMotion, rollPose } from './blockPose';
+import { seedOf, squareFootprint } from './decorationLayout';
+import { Decorations } from './Decorations';
 import { Particles, burst, clearParticles } from './Particles';
 import { Canvas, useFrame, useThree } from './r3f';
 import { SkinLook } from './SkinLook';
 import { skinById } from './skins';
+import { Weather } from './Weather';
 import { roll } from '../game/block';
 
 /** The block's lap around the island: two rolls along each side of a 4 × 4 square. */
@@ -18,6 +21,9 @@ const LAP: readonly Direction[] = ['east', 'east', 'south', 'south', 'west', 'we
 const ROLL_SECONDS = 0.45;
 const PAUSE_SECONDS = 0.35;
 const ISLAND = 4;
+/** The island's decorations: always the same layout, in the biome's style. */
+const ISLAND_FOOTPRINT = squareFootprint(ISLAND, seedOf('home'));
+const WEATHER_BOX = { x0: -5, x1: 9, y0: -3, y1: 6, z0: -5, z1: 9 };
 /** A few loose tiles floating around the island. */
 const DRIFTERS = [
   { x: -2.2, y: -0.8, z: 1.2, phase: 0 },
@@ -127,6 +133,7 @@ function Island() {
     <>
       <group ref={island}>
         {tiles}
+        <Decorations footprint={ISLAND_FOOTPRINT} />
         {/* Rocky underside, so the island floats. */}
         <mesh position={[1.5, -0.9, 1.5]} rotation={[Math.PI, Math.PI / 4, 0]}>
           <coneGeometry args={[2.6, 1.6, 4]} />
@@ -175,6 +182,7 @@ export function HomeScene() {
         <Sky />
         <HomeLights />
         <Island />
+        <Weather box={WEATHER_BOX} />
         <Particles />
       </BiomeThemeProvider>
     </Canvas>
