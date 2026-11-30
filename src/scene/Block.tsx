@@ -7,7 +7,7 @@ import { useGameStore, type RollEvent } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
 import { createPose, easeRoll, restPose, rollMotion, rollPose, type RollMotion } from './blockPose';
 import { dropOffset, easeInQuad, easeOutBack, squash } from './motion';
-import { playSound, vary } from '../audio/audio';
+import { mechanicSound, playSound, vary } from '../audio/audio';
 import { burst } from './Particles';
 import { SkinLook } from './SkinLook';
 import { skinById } from './skins';
@@ -71,7 +71,7 @@ function landingDust(block: BlockState): void {
  * otherwise it sits at the logical position. Nothing here decides game state.
  */
 export function Block() {
-  const { palette } = useBiomeTheme();
+  const { palette, signature } = useBiomeTheme();
   const sparks = [palette.teleport, palette.teleportGlow, '#ffffff'];
   const skin = skinById(useProgressStore((s) => s.skin));
   const squashGroup = useRef<Group>(null);
@@ -180,7 +180,8 @@ export function Block() {
       // ride the platform to the other end of its track
       if (timeline.carry.eventId !== current.event.id) {
         timeline.carry = { eventId: current.event.id, at: now - after, seconds: afterDuration };
-        playSound('platform');
+        const rideSound = mechanicSound('platform', signature);
+        if (rideSound) playSound(rideSound);
       }
       const t = smoothStep(Math.min(1, after / afterDuration));
       restPose(current.landed, pose.current);
@@ -194,7 +195,8 @@ export function Block() {
     } else if (after > 0 && current.teleported) {
       if (!current.sparked) {
         current.sparked = true;
-        playSound('teleport');
+        const warpSound = mechanicSound('teleport', signature);
+        if (warpSound) playSound(warpSound);
         teleportSparks(current.landed, sparks);
         teleportSparks(current.event.to.block, sparks);
       }

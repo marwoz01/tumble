@@ -4,9 +4,11 @@ import { BackHandler, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { initAudio } from './src/audio/audio';
+import { initAudio, setMusicBiome } from './src/audio/audio';
+import { musicBiomeFor } from './src/audio/musicChoice';
 import { setFeedback } from './src/store/feedback';
 import { useGameStore } from './src/store/gameStore';
+import { useProgressStore } from './src/store/progressStore';
 import { ErrorBoundary } from './src/ui/ErrorBoundary';
 import { GameScreen } from './src/ui/GameScreen';
 import { hapticFeedback } from './src/ui/haptics';
@@ -28,6 +30,21 @@ export default function App() {
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => useGameStore.getState().goBack());
     return () => subscription.remove();
+  }, []);
+
+  // The music follows the biome on screen (the level's, the map's, or the one the player has reached).
+  useEffect(() => {
+    const update = () => {
+      const { screen: current, levelIndex, biomeIndex } = useGameStore.getState();
+      setMusicBiome(musicBiomeFor(current, levelIndex, biomeIndex, useProgressStore.getState().completed));
+    };
+    update();
+    const stopGame = useGameStore.subscribe(update);
+    const stopProgress = useProgressStore.subscribe(update);
+    return () => {
+      stopGame();
+      stopProgress();
+    };
   }, []);
 
   return (

@@ -15,7 +15,21 @@ import tapWav from '../../assets/sounds/tap.wav';
 import hintWav from '../../assets/sounds/hint.wav';
 import giftWav from '../../assets/sounds/gift.wav';
 import purchaseWav from '../../assets/sounds/purchase.wav';
-import musicWav from '../../assets/sounds/music.wav';
+import iceWav from '../../assets/sounds/ice.wav';
+import goldWav from '../../assets/sounds/gold.wav';
+import leverWav from '../../assets/sounds/lever.wav';
+import splashWav from '../../assets/sounds/splash.wav';
+import lavaWav from '../../assets/sounds/lava.wav';
+import warpWav from '../../assets/sounds/warp.wav';
+import musicMeadow from '../../assets/sounds/music-meadow.wav';
+import musicWinter from '../../assets/sounds/music-winter.wav';
+import musicDesert from '../../assets/sounds/music-desert.wav';
+import musicJungle from '../../assets/sounds/music-jungle.wav';
+import musicLagoon from '../../assets/sounds/music-lagoon.wav';
+import musicVolcano from '../../assets/sounds/music-volcano.wav';
+import musicSpace from '../../assets/sounds/music-space.wav';
+import type { BiomeId } from '../levels/biomes';
+import type { Mechanic } from '../levels/mechanics';
 import { useSettingsStore } from '../store/settingsStore';
 
 /**
@@ -38,8 +52,24 @@ const FILES = {
   hint: hintWav,
   gift: giftWav,
   purchase: purchaseWav,
+  ice: iceWav,
+  gold: goldWav,
+  lever: leverWav,
+  splash: splashWav,
+  lava: lavaWav,
+  warp: warpWav,
 } as const;
-const MUSIC_FILE = musicWav;
+
+/** One calm loop per biome; only the one playing is loaded. */
+const MUSIC_FILES: Readonly<Record<BiomeId, number>> = {
+  meadow: musicMeadow,
+  winter: musicWinter,
+  desert: musicDesert,
+  jungle: musicJungle,
+  lagoon: musicLagoon,
+  volcano: musicVolcano,
+  space: musicSpace,
+};
 
 export type SoundName = keyof typeof FILES;
 
@@ -59,6 +89,12 @@ const VOLUME: Readonly<Record<SoundName, number>> = {
   hint: 0.6,
   gift: 0.75,
   purchase: 0.7,
+  ice: 0.6,
+  gold: 0.7,
+  lever: 0.6,
+  splash: 0.55,
+  lava: 0.4,
+  warp: 0.6,
 };
 /** Players per sound: how many copies can ring at once. */
 const POOL_SIZE: Partial<Record<SoundName, number>> = { roll: 3, coinTick: 4, coin: 2, crumble: 3, tap: 2 };
@@ -71,6 +107,7 @@ interface Pool {
 
 let pools: Map<SoundName, Pool> | null = null;
 let music: AudioPlayer | null = null;
+let musicBiome: BiomeId | null = null;
 /** Browsers only allow audio after the first tap or key press. */
 let webUnlocked = Platform.OS !== 'web';
 let appActive = true;
@@ -99,9 +136,6 @@ export function initAudio(): void {
       const players = Array.from({ length: POOL_SIZE[name] ?? 1 }, () => createAudioPlayer(FILES[name]));
       pools.set(name, { players, next: 0 });
     }
-    music = createAudioPlayer(MUSIC_FILE);
-    music.loop = true;
-    music.volume = MUSIC_VOLUME;
   } catch {
     pools = new Map();
     return;
@@ -149,4 +183,51 @@ export function playSound(name: SoundName, options: { rate?: number; volume?: nu
 /** A little random pitch spread, so repeated sounds do not feel mechanical. */
 export function vary(spread = 0.08): number {
   return 1 + (Math.random() * 2 - 1) * spread;
+}
+
+/**
+ * Plays the music of `biome`. The previous loop is released first, so only one is ever loaded;
+ * asking for the biome already playing does nothing.
+ */
+export function setMusicBiome(biome: BiomeId): void {
+  if (!pools || biome === musicBiome) return;
+  try {
+    music?.pause();
+    music?.remove();
+  } catch {
+    // never let audio break the game
+  }
+  music = null;
+  musicBiome = biome;
+  try {
+    music = createAudioPlayer(MUSIC_FILES[biome]);
+    music.loop = true;
+    music.volume = MUSIC_VOLUME;
+  } catch {
+    music = null;
+  }
+  syncMusic();
+}
+
+/** The sound of a mechanic in a biome: its own sound in the biome it belongs to, the plain one elsewhere. */
+const PLAIN_SOUND: Readonly<Record<Mechanic, SoundName | null>> = {
+  crumble: 'crumble',
+  coin: 'coin',
+  switch: 'switch',
+  platform: 'platform',
+  teleport: 'teleport',
+  // Rhythm tiles shift on every move: only the volcano's lava has a sound, elsewhere they stay quiet.
+  rhythm: null,
+};
+const SIGNATURE_SOUND: Readonly<Record<Mechanic, SoundName>> = {
+  crumble: 'ice',
+  coin: 'gold',
+  switch: 'lever',
+  platform: 'splash',
+  rhythm: 'lava',
+  teleport: 'warp',
+};
+
+export function mechanicSound(mechanic: Mechanic, signature: Mechanic | null): SoundName | null {
+  return mechanic === signature ? SIGNATURE_SOUND[mechanic] : PLAIN_SOUND[mechanic];
 }

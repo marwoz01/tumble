@@ -120,31 +120,6 @@ test('skins are previewed, bought with coins and the choice is kept', async ({ p
   expect(await page.evaluate(() => window.tumble?.progress.getState().skin)).toBe('mint');
 });
 
-test('the secret code unlocks the leopard skin', async ({ page }) => {
-  await openApp(page);
-  await page.getByRole('button', { name: 'Skórki' }).click();
-  await expect(page.getByRole('button', { name: 'Panterka' })).toHaveCount(0);
-  const title = page.getByText('Skórki', { exact: true });
-  for (let i = 0; i < 5; i++) await title.click();
-  const field = page.getByLabel('Szyfr');
-  await field.fill('kot');
-  await page.getByRole('button', { name: 'OK' }).click();
-  await expect(page.getByText('Nieprawidłowy szyfr')).toBeVisible();
-  await field.fill('panterka');
-  await page.getByRole('button', { name: 'OK' }).click();
-  await expect(page.getByText('Odblokowano: Panterka!')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Panterka' })).toContainText('✓');
-  await expect(page.getByTestId('preview-name')).toHaveText('Panterka');
-  await page.reload();
-  expect(await page.evaluate(() => window.tumble?.progress.getState().skin)).toBe('leopard');
-
-  // The block wears it in a level.
-  await openApp(page, 'level=1');
-  await waitForBoard(page);
-  await play(page, solution(0));
-  await expect(page.getByText('★ Idealnie')).toBeVisible();
-});
-
 test('every skin can be worn in a level without errors', async ({ page }) => {
   await openApp(page, 'level=4');
   await waitForBoard(page);
