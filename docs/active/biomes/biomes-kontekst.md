@@ -1,7 +1,7 @@
 # Biomy – kontekst
 
 Branch: `feature/biomes` (od `release-prep`)
-Ostatnia aktualizacja: 2026-11-30
+Ostatnia aktualizacja: 2026-11-30 (po fazie A)
 
 ## Kluczowe pliki
 
@@ -61,6 +61,39 @@ Ostatnia aktualizacja: 2026-11-30
 - „Dalej”: następny otwarty poziom w biomie, w przeciwnym razie mapa biomów.
 - Skórki biomów: pole `biome` zamiast ceny, nie do kupienia, wzory różne od istniejących (Kosmos ≠ `galaxy`).
 - Nagroda za 10/10 w `rewards.ts`, przyznawana w `recordWin`. Widziane odblokowania w progressStore (persist `version: 5`).
+
+## Stan po fazie A (U1, U2)
+
+- `src/levels/mechanics.ts`: `Mechanic`, `MECHANICS`, `mechanicsOf(rows)`.
+- `src/levels/biomes.ts`: `BIOMES` (id, nazwa, mechanika, 10 id poziomów), `ROLE_PATTERN` (rola z pozycji),
+  `LEVELS_TO_UNLOCK_NEXT_BIOME = 7`, `MAX_OPEN_UNFINISHED = 3`.
+- `src/levels/levels.ts`: zwykłe tablice plansz (bez `introduces` i paczek) plus `BIOME_ADDITIONS` (l61–l83),
+  eksport `BOARDS` (mapa id → plansza, z zapasowymi).
+- `src/levels/index.ts`: `LEVEL_SOURCES`/`LEVELS` w kolejności biomów, `BIOME_SECTIONS`, `biomeIndexOfLevel`.
+- `progressStore.ts`: `biomeProgress`, `isBiomeUnlocked`, `levelsMissingToUnlock`, `isLevelOpen` (stare `isUnlocked` usunięte).
+- Mapa poziomów pokazuje 7 stref biomów (do czasu U3). „Dalej” pokazuje „Poziomy”, gdy następny poziom jest zamknięty.
+- **Mapy wspinają się od dołu** (wymóg użytkownika, powtórzony): pierwszy biom i poziom 1 na dole, ekran otwiera się
+  przewinięty do bieżącego poziomu. Dotyczy też mapy biomów w U3.
+- `src/ui/biomeLook.ts`: `BIOME_LOOKS` – kolor banera, tło strefy i obrazki (emoji) każdego biomu w menu.
+  Mapa poziomów ma strefy o stałej wysokości (`sectionHeight`), więc pozycja bieżącego poziomu jest liczona bez pomiarów.
+
+### Przydział poziomów (kolejność = role intro, intro, solo, solo, breather, breather, combo ×3, finale)
+
+| Biom | Poziomy |
+|---|---|
+| Łąka | l01 l02 · l03 l04 · l05 l06 · l07 l08 l09 · l10 |
+| Zima | l11 l61 · l12 l62 · l63 l64 · l65 l66 l67 · l68 |
+| Pustynia | l13 l69 · l70 l14 · l71 l72 · l17 l18 l19 · l20 |
+| Dżungla | l73 l37 · l38 l39 · l15 l16 · l74 l75 l76 · l48 |
+| Laguna | l53 l77 · l54 l55 · l40 l41 · l59 l78 l60 · l79 |
+| Wulkan | l80 l29 · l30 l31 · l56 l57 · l46 l81 l82 · l50 |
+| Kosmos | l21 l83 · l22 l23 · l32 l33 · l45 l47 l49 · l52 |
+
+- **23 nowe poziomy zamiast 10–15:** schemat potrzebuje 2 wprowadzeń na biom (było 1 na mechanikę) i 3 poziomów łączonych,
+  których prawie nie było. Zima nie ma starszych mechanik, więc wszystkie jej poziomy z lodem trzeba było wygenerować (8).
+- **13 zapasowych plansz** (w `BOARDS`, poza biomami, dalej sprawdzanych solverem): l24 l25 l26 l27 l28 l51 (teleporty),
+  l34 l35 l36 (rytm), l42 l43 l44 (przyciski), l58 (platformy). Do wykorzystania w przyszłym biomie lub aktualizacji.
+- Odblokowanie jest liczone z `completed` po id, bez zmian w zapisie (persist dalej `version: 4`).
 
 ## Zależności
 

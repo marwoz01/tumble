@@ -1,7 +1,7 @@
 # Biomy – zadania
 
 Branch: `feature/biomes` (od `release-prep`)
-Ostatnia aktualizacja: 2026-11-30
+Ostatnia aktualizacja: 2026-11-30 (faza A)
 
 Nakład: S < M < L < XL. Każdy unit kończy się zielonym lintem, typecheckiem i testami jednostkowymi.
 
@@ -9,36 +9,43 @@ Nakład: S < M < L < XL. Każdy unit kończy się zielonym lintem, typecheckiem 
 
 ### U1 Model biomów i 70 poziomów (XL) – zależy od: –
 
-- [ ] `src/levels/mechanics.ts`: `mechanicsOf(source)` (markery z obecnego testu)
-- [ ] `src/levels/biomes.ts`: 7 biomów (id, nazwa `Localized` PL/EN, mechanika, poziomy z rolami)
-- [ ] Przydział obecnych 60 poziomów do biomów według mechanik i `minMoves`
-- [ ] Brakujące poziomy (około 10–15) z `npm run generate`, wybrane ręcznie, dopisane do `src/levels/levels.ts`
-- [ ] `src/levels/index.ts`: `LEVELS` w kolejności biomów, `BIOME_SECTIONS`, mapowanie poziom → biom
-- [ ] Usunięcie `LEVEL_PACKS` i `introduces`, `LevelSelectScreen` tymczasowo na `BIOME_SECTIONS`
-- [ ] Test: 7 biomów w kolejności Łąka, Zima, Pustynia, Dżungla, Laguna, Wulkan, Kosmos, każdy 10 poziomów, razem 70, id unikalne
-- [ ] Test: każdy poziom parsuje się, solver go rozwiązuje, `minMoves` równe solverowi, rozwiązanie wygrywa bez spadku
-- [ ] Test: mechanika nie występuje przed biomem, który ją wprowadza
-- [ ] Test: role w biomie (od Zimy): 1–2 `intro` (z mechaniką biomu, ≤ 6 ruchów), 3–4 `solo` (tylko mechanika biomu i podstawy), 5–6 `breather` (bez mechaniki biomu), 7–9 `combo` (mechanika biomu i co najmniej jedna starsza, w Zimie wyjątek), 10 `finale` (najwięcej ruchów)
-- [ ] Test: w obrębie tej samej roli kolejne poziomy nie mają mniej ruchów
-- [ ] Test: każda wprowadzona mechanika pojawia się w każdej parze kolejnych późniejszych biomów
-- [ ] Test: `mechanicsOf` rozpoznaje każdą mechanikę i zwraca pusty zbiór dla samych podstaw
+- [x] `src/levels/mechanics.ts`: `mechanicsOf(source)` (markery z obecnego testu)
+- [x] `src/levels/biomes.ts`: 7 biomów (id, nazwa `Localized` PL/EN, mechanika, poziomy z rolami)
+- [x] Przydział obecnych 60 poziomów do biomów według mechanik i `minMoves`
+- [x] Brakujące poziomy z `npm run generate`, wybrane ręcznie, dopisane do `src/levels/levels.ts` – wyszło 23 (l61–l83), nie 10–15 (zob. kontekst)
+- [x] `src/levels/index.ts`: `LEVELS` w kolejności biomów, `BIOME_SECTIONS`, mapowanie poziom → biom
+- [x] Usunięcie `LEVEL_PACKS` i `introduces`, `LevelSelectScreen` tymczasowo na `BIOME_SECTIONS`
+- [x] Test: 7 biomów w kolejności Łąka, Zima, Pustynia, Dżungla, Laguna, Wulkan, Kosmos, każdy 10 poziomów, razem 70, id unikalne
+- [x] Test: każdy poziom parsuje się, solver go rozwiązuje, `minMoves` równe solverowi, rozwiązanie wygrywa bez spadku
+- [x] Test: mechanika nie występuje przed biomem, który ją wprowadza
+- [x] Test: role w biomie (od Zimy): 1–2 `intro` (z mechaniką biomu, ≤ 6 ruchów), 3–4 `solo` (tylko mechanika biomu i podstawy), 5–6 `breather` (bez mechaniki biomu), 7–9 `combo` (mechanika biomu i co najmniej jedna starsza, w Zimie wyjątek), 10 `finale` (najwięcej ruchów)
+- [x] Test: w obrębie tej samej roli kolejne poziomy nie mają mniej ruchów
+- [x] Test: każda wprowadzona mechanika pojawia się w każdej parze kolejnych późniejszych biomów
+- [x] Test: `mechanicsOf` rozpoznaje każdą mechanikę i zwraca pusty zbiór dla samych podstaw
 - [ ] Weryfikacja: testy poziomów przechodzą, mapa poziomów pokazuje 7 sekcji biomów
 
 ### U2 Odblokowywanie biomów i poziomów (M) – zależy od: U1
 
-- [ ] `progressStore.ts`: `isBiomeUnlocked`, `isLevelOpen`, `biomeProgress` zamiast `isUnlocked`
-- [ ] `LevelSelectScreen.tsx`, `HomeScreen.tsx`: nowe reguły i wybór bieżącego biomu i poziomu
-- [ ] `UNLOCK_ALL_LEVELS` omija oba sprawdzenia
-- [ ] Test: nowa gra – otwarta tylko Łąka i jej poziomy 1–3
-- [ ] Test: ukończony poziom 1 otwiera 4, utknięcie na 5 przy ukończonych 1–4 daje otwarte 5, 6, 7
-- [ ] Test: 6/10 w Łące – Zima zamknięta, 7/10 – Zima otwarta, a w niej poziomy liczone od nowa
-- [ ] Test: ukończenia nie po kolei (np. 1, 2, 4) liczą się poprawnie do 7 z 10
-- [ ] Test: tryb dev otwiera wszystko
+- [x] Odkryte: „Dalej” na karcie wygranej pokazuje „Poziomy”, gdy następny poziom jest zamknięty (np. w zamkniętym biomie)
+- [x] Odkryte: e2e (`menus.spec.ts`, `helpers.ts`) przestawione na nazwy biomów i nowe reguły otwarcia
+- [x] Prośba użytkownika: mapa poziomów wspina się od dołu (Łąka i poziom 1 na dole), otwiera się na bieżącym poziomie
+- [x] Prośba użytkownika: strefy biomów na mapie poziomów – tło w kolorze biomu, baner wejścia na dole strefy, obrazki biomu (emoji) obok ścieżki (`src/ui/biomeLook.ts`)
+
+- [x] `progressStore.ts`: `isBiomeUnlocked`, `isLevelOpen`, `biomeProgress` zamiast `isUnlocked`
+- [x] `LevelSelectScreen.tsx`: nowe reguły. `HomeScreen.tsx` bez zmian: pierwszy nieukończony poziom zawsze jest otwarty (wszystkie wcześniejsze biomy są wtedy kompletne)
+- [x] `UNLOCK_ALL_LEVELS` omija oba sprawdzenia
+- [x] Test: nowa gra – otwarta tylko Łąka i jej poziomy 1–3
+- [x] Test: ukończony poziom 1 otwiera 4, utknięcie na 5 przy ukończonych 1–4 daje otwarte 5, 6, 7
+- [x] Test: 6/10 w Łące – Zima zamknięta, 7/10 – Zima otwarta, a w niej poziomy liczone od nowa
+- [x] Test: ukończenia nie po kolei (np. 1, 2, 4) liczą się poprawnie do 7 z 10
+- [x] Test: tryb dev otwiera wszystko – `UNLOCK_ALL_LEVELS` sprawdza UI (mapa, „Dalej”), funkcje odblokowania zostają czyste; `__DEV__` nie da się przełączyć w teście jednostkowym
 - [ ] Weryfikacja: mapa poziomów stosuje nowe reguły, testy przechodzą
 
 ## Faza B – nawigacja
 
 ### U3 Mapa biomów, poziomy biomu, nowy przepływ (L) – zależy od: U1, U2
+
+> Mapa biomów też ma iść od dołu (Łąka na dole) i korzystać z `BIOME_LOOKS` (kolor, tło, obrazki).
 
 - [ ] `gameStore.ts`: ekran `biomes`, `biomeIndex`, `showBiomes`, `showBiome(index)`, cele „wstecz” i „Dalej” w store
 - [ ] `src/ui/BiomeMapScreen.tsx`: zygzak kafli biomów (kolor, nazwa, `x/10`, gwiazdki, zamknięty: „jeszcze N poziomów w {poprzedni}”)

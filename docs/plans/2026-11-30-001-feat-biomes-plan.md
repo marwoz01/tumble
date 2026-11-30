@@ -148,7 +148,7 @@ wyglądają tak samo. Biomy dają poczucie podróży, a przeplatanie mechanik da
 
 ### Faza A – dane i zasady
 
-- [ ] **Unit 1: Model biomów i 70 poziomów**
+- [x] **Unit 1: Model biomów i 70 poziomów**
 
 **Cel:** zamienić paczki na 7 biomów po 10 poziomów z rolami, z testami pilnującymi schematu R5.
 
@@ -164,6 +164,7 @@ wyglądają tak samo. Biomy dają poczucie podróży, a przeplatanie mechanik da
 
 **Podejście:**
 - `mechanicsOf(source)` rozpoznaje mechaniki z planszy ASCII (te same znaki co dziś w teście).
+- Wynik: 47 obecnych + 23 nowe (l61–l83), 13 zapasowych (zob. docs/active/biomes/biomes-kontekst.md).
 - Przydział: obecne poziomy idą do biomów według mechanik. Poziomy z teleportami mogą trafić tylko do Kosmosu,
   z rytmem do Wulkanu lub Kosmosu itd. Braki (oddechy bez nowej mechaniki, połączenia, finały) uzupełnia
   `npm run generate` z odpowiednimi flagami, a poziomy wybiera się ręcznie.
@@ -184,7 +185,7 @@ wyglądają tak samo. Biomy dają poczucie podróży, a przeplatanie mechanik da
 
 **Weryfikacja:** testy poziomów przechodzą, a obecna mapa poziomów (jeszcze bez zmian UI) pokazuje 7 sekcji biomów.
 
-- [ ] **Unit 2: Odblokowywanie biomów i poziomów**
+- [x] **Unit 2: Odblokowywanie biomów i poziomów**
 
 **Cel:** reguła „7 z 10” dla biomów i „do 3 otwartych nieukończonych” w biomie, z trybem dev.
 
