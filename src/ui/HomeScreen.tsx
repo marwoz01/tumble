@@ -59,7 +59,7 @@ export function HomeScreen() {
       <HomeScene />
 
       <View style={[styles.topBar, { paddingTop: insets.top + 10 }]} pointerEvents="box-none">
-        <Button label="⚙️" onPress={() => setSettingsOpen(true)} />
+        <Button label="⚙️" accessibilityLabel={STRINGS.settings} onPress={() => setSettingsOpen(true)} />
         <WalletPill amount={wallet} />
       </View>
 

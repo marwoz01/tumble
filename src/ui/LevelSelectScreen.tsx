@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
+import { localize } from '../i18n/language';
 import { LEVELS, PACK_SECTIONS } from '../levels';
 import { skinById } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
@@ -159,7 +160,7 @@ export function LevelSelectScreen() {
   return (
     <View style={styles.screen}>
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <Button label="←" onPress={showHome} />
+        <Button label="←" accessibilityLabel={STRINGS.back} onPress={showHome} />
         <View style={styles.titleBox}>
           <Text style={styles.title}>{STRINGS.levels}</Text>
           <Text style={styles.stars}>{STRINGS.stars(stars)}</Text>
@@ -187,7 +188,7 @@ export function LevelSelectScreen() {
             >
               <Appear delay={Math.min(packIndex, 3) * 90}>
                 <View style={[styles.banner, { backgroundColor: accent }]}>
-                  <Text style={styles.bannerName}>{pack.name}</Text>
+                  <Text style={styles.bannerName}>{localize(pack.name)}</Text>
                   <Text style={styles.bannerStars}>
                     ★ {packStars}/{pack.levelIndices.length}
                   </Text>

@@ -1,4 +1,5 @@
 import type { LevelSource } from '../game/parser';
+import type { Localized } from '../i18n/language';
 
 /** Mechanics a level can introduce; the difficulty curve restarts at an introduction. */
 export type Mechanic = 'crumble' | 'coin' | 'teleport' | 'rhythm' | 'switch' | 'platform';
@@ -10,7 +11,7 @@ export interface BundledLevel extends LevelSource {
 
 export interface LevelPack {
   readonly id: string;
-  readonly name: string;
+  readonly name: Localized;
   readonly levels: readonly BundledLevel[];
 }
 
@@ -801,13 +802,13 @@ const MIXED: readonly BundledLevel[] = [
 ];
 
 export const LEVEL_PACKS: readonly LevelPack[] = [
-  { id: 'basics', name: 'Pierwsze kroki', levels: BASICS },
-  { id: 'crumbles-coins', name: 'Kruche pola i monety', levels: CRUMBLES_AND_COINS },
-  { id: 'teleports', name: 'Teleporty', levels: TELEPORTS },
-  { id: 'rhythm', name: 'Rytm', levels: RHYTHM },
-  { id: 'switches', name: 'Przyciski i mosty', levels: SWITCHES },
-  { id: 'platforms', name: 'Platformy', levels: PLATFORMS },
-  { id: 'mixed', name: 'Wszystko naraz', levels: MIXED },
+  { id: 'basics', name: { pl: 'Pierwsze kroki', en: 'First steps' }, levels: BASICS },
+  { id: 'crumbles-coins', name: { pl: 'Kruche pola i monety', en: 'Crumbles and coins' }, levels: CRUMBLES_AND_COINS },
+  { id: 'teleports', name: { pl: 'Teleporty', en: 'Teleports' }, levels: TELEPORTS },
+  { id: 'rhythm', name: { pl: 'Rytm', en: 'Rhythm' }, levels: RHYTHM },
+  { id: 'switches', name: { pl: 'Przyciski i mosty', en: 'Buttons and bridges' }, levels: SWITCHES },
+  { id: 'platforms', name: { pl: 'Platformy', en: 'Platforms' }, levels: PLATFORMS },
+  { id: 'mixed', name: { pl: 'Wszystko naraz', en: 'All together' }, levels: MIXED },
 ];
 
 export const LEVEL_SOURCES: readonly BundledLevel[] = LEVEL_PACKS.flatMap((pack) => pack.levels);

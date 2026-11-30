@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
+import { localize } from '../i18n/language';
 import { SkinPreview } from '../scene/SkinPreview';
 import { isSkinOwned, skinById, skinForCode, visibleSkins, type Skin } from '../scene/skins';
 import { useGameStore } from '../store/gameStore';
@@ -55,7 +56,7 @@ function useSecretCode(onUnlock: (skin: Skin) => void) {
     setSkin(skin.id);
     onUnlock(skin);
     playSound('gift');
-    setMessage({ text: STRINGS.codeUnlocked(skin.name), ok: true });
+    setMessage({ text: STRINGS.codeUnlocked(localize(skin.name)), ok: true });
     setCode('');
     setOpen(false);
   };
@@ -122,7 +123,7 @@ export function SkinsScreen() {
       <SkinPreview skin={preview} />
       <View style={styles.previewBar}>
         <Text style={styles.previewName} testID="preview-name">
-          {preview.name}
+          {localize(preview.name)}
         </Text>
         {action}
       </View>
@@ -135,7 +136,7 @@ export function SkinsScreen() {
             <Pressable
               key={skin.id}
               accessibilityRole="button"
-              accessibilityLabel={skin.name}
+              accessibilityLabel={localize(skin.name)}
               onPress={() => setPreviewId(skin.id)}
               style={({ pressed }) => [
                 styles.card,
@@ -145,7 +146,7 @@ export function SkinsScreen() {
             >
               <Swatch skin={skin} dim={!has} />
               <Text style={[styles.name, !has && styles.lockedText]} numberOfLines={1}>
-                {skin.name}
+                {localize(skin.name)}
               </Text>
               <Text style={[styles.cost, active && styles.costActive]}>
                 {active ? '✓' : has ? ' ' : STRINGS.skinCost(skin.cost)}

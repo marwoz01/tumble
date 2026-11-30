@@ -18,8 +18,11 @@ export default defineConfig({
     // Phone-sized, but at 1x pixel density: WebGL runs on the CPU here, so pixels cost time.
     viewport: { width: 400, height: 820 },
     deviceScaleFactor: 1,
+    // The game follows the device language; the tests read the Polish texts.
+    locale: 'pl-PL',
     baseURL: `http://127.0.0.1:${PORT}`,
-    channel: 'chrome',
+    // Local Chrome by default; PW_CHANNEL=msedge (or another channel) where Chrome is not installed.
+    channel: process.env.PW_CHANNEL ?? 'chrome',
     launchOptions: {
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
     },

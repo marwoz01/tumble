@@ -90,7 +90,8 @@ function syncMusic(): void {
 export function initAudio(): void {
   if (pools) return;
   try {
-    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false }).catch(
+    // Like most games: the iPhone silent switch mutes it, and music from other apps keeps playing.
+    setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers', shouldPlayInBackground: false }).catch(
       () => undefined,
     );
     pools = new Map();

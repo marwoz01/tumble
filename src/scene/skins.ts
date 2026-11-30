@@ -1,3 +1,4 @@
+import type { Localized } from '../i18n/language';
 import type { PatternId } from './patterns';
 
 /**
@@ -8,7 +9,7 @@ export type SkinParticles = 'embers' | 'bubbles' | 'sparkles' | 'glints';
 
 export interface Skin {
   readonly id: string;
-  readonly name: string;
+  readonly name: Localized;
   readonly cost: number;
   /** Base colour (plain skins) or the swatch colour (patterned ones). */
   readonly color: string;
@@ -37,57 +38,57 @@ export interface Skin {
 }
 
 export const SKINS: readonly Skin[] = [
-  { id: 'classic', name: 'Klasyczny', cost: 0, color: '#d4573c', metalness: 0.05, roughness: 0.55, swatch: ['#d4573c'] },
-  { id: 'mint', name: 'Miętowy', cost: 100, color: '#3fae8c', metalness: 0.05, roughness: 0.5, swatch: ['#3fae8c'] },
+  { id: 'classic', name: { pl: 'Klasyczny', en: 'Classic' }, cost: 0, color: '#d4573c', metalness: 0.05, roughness: 0.55, swatch: ['#d4573c'] },
+  { id: 'mint', name: { pl: 'Miętowy', en: 'Mint' }, cost: 100, color: '#3fae8c', metalness: 0.05, roughness: 0.5, swatch: ['#3fae8c'] },
   {
-    id: 'zebra', name: 'Zebra', cost: 200, color: '#f4f1ea', metalness: 0, roughness: 0.75,
+    id: 'zebra', name: { pl: 'Zebra', en: 'Zebra' }, cost: 200, color: '#f4f1ea', metalness: 0, roughness: 0.75,
     pattern: 'zebra', scale: 0.6, swatch: ['#f4f1ea', '#1a181a'],
   },
   {
-    id: 'marble', name: 'Marmur', cost: 300, color: '#eeebe5', metalness: 0.1, roughness: 0.2,
+    id: 'marble', name: { pl: 'Marmur', en: 'Marble' }, cost: 300, color: '#eeebe5', metalness: 0.1, roughness: 0.2,
     pattern: 'marble', scale: 0.5, particles: 'glints', swatch: ['#eeebe5', '#7a7f8c'],
   },
   {
-    id: 'neon', name: 'Neon', cost: 450, color: '#0c0e1e', metalness: 0.3, roughness: 0.25,
+    id: 'neon', name: { pl: 'Neon', en: 'Neon' }, cost: 450, color: '#0c0e1e', metalness: 0.3, roughness: 0.25,
     pattern: 'neon', scale: 1, emissive: '#ffffff', emissiveIntensity: 2.2, pulse: 3, light: '#46fff0',
     swatch: ['#0c0e1e', '#46fff0'],
   },
   {
-    id: 'water', name: 'Wodny', cost: 600, color: '#2896d7', metalness: 0.1, roughness: 0.08,
+    id: 'water', name: { pl: 'Wodny', en: 'Water' }, cost: 600, color: '#2896d7', metalness: 0.1, roughness: 0.08,
     pattern: 'water', scale: 0.55, flow: [0.06, 0.1], opacity: 0.82, particles: 'bubbles',
     swatch: ['#1c5aa0', '#2896d7', '#d7f5ff'],
   },
   {
-    id: 'fire', name: 'Ognisty', cost: 800, color: '#eb5a0a', metalness: 0, roughness: 0.6,
+    id: 'fire', name: { pl: 'Ognisty', en: 'Fire' }, cost: 800, color: '#eb5a0a', metalness: 0, roughness: 0.6,
     pattern: 'fire', scale: 0.6, emissive: '#ffffff', emissiveIntensity: 1.6, pulse: 9, flow: [0.02, 0.45],
     light: '#ff7a1a', particles: 'embers', swatch: ['#8c1406', '#eb500a', '#ffaa1e', '#fff096'],
   },
   {
-    id: 'galaxy', name: 'Kosmiczny', cost: 1050, color: '#28145a', metalness: 0.2, roughness: 0.35,
+    id: 'galaxy', name: { pl: 'Kosmiczny', en: 'Galaxy' }, cost: 1050, color: '#28145a', metalness: 0.2, roughness: 0.35,
     pattern: 'galaxy', scale: 0.55, emissive: '#ffffff', emissiveIntensity: 1.4, pulse: 2, flow: [0.015, 0.01],
     particles: 'sparkles', swatch: ['#080618', '#28145a', '#8232a0', '#ffffff'],
   },
   {
-    id: 'glow', name: 'Świecący', cost: 1350, color: '#6ee63c', metalness: 0, roughness: 0.4,
+    id: 'glow', name: { pl: 'Świecący', en: 'Glow' }, cost: 1350, color: '#6ee63c', metalness: 0, roughness: 0.4,
     pattern: 'glow', scale: 0.55, emissive: '#ffffff', emissiveIntensity: 1.5, pulse: 2.5, light: '#7dff4a',
     swatch: ['#143214', '#6ee63c', '#e6ffaa'],
   },
   {
-    id: 'gold', name: 'Złoty', cost: 1700, color: '#e1a92a', metalness: 0.85, roughness: 0.2,
+    id: 'gold', name: { pl: 'Złoty', en: 'Gold' }, cost: 1700, color: '#e1a92a', metalness: 0.85, roughness: 0.2,
     particles: 'glints', swatch: ['#e1a92a', '#fff0b0'],
   },
   {
-    id: 'rainbow', name: 'Tęczowy', cost: 2100, color: '#ff4f6d', metalness: 0.1, roughness: 0.35,
+    id: 'rainbow', name: { pl: 'Tęczowy', en: 'Rainbow' }, cost: 2100, color: '#ff4f6d', metalness: 0.1, roughness: 0.35,
     emissiveIntensity: 0.25, rainbow: true, particles: 'sparkles',
     swatch: ['#ff4f6d', '#ffb23f', '#ffe14d', '#4fd97b', '#4fa8ff', '#9b6bff'],
   },
   {
-    id: 'leopard', name: 'Panterka', cost: 0, color: '#d9a441', metalness: 0, roughness: 0.8,
+    id: 'leopard', name: { pl: 'Panterka', en: 'Leopard' }, cost: 0, color: '#d9a441', metalness: 0, roughness: 0.8,
     pattern: 'leopard', scale: 0.45, secretCode: 546366055, swatch: ['#d9a441', '#2e1e14'],
   },
 ];
 
-const FALLBACK: Skin = { id: 'classic', name: 'Klasyczny', cost: 0, color: '#d4573c', metalness: 0.05, roughness: 0.55, swatch: ['#d4573c'] };
+const FALLBACK: Skin = { id: 'classic', name: { pl: 'Klasyczny', en: 'Classic' }, cost: 0, color: '#d4573c', metalness: 0.05, roughness: 0.55, swatch: ['#d4573c'] };
 
 export function skinById(id: string): Skin {
   return SKINS.find((skin) => skin.id === id) ?? FALLBACK;

@@ -1,5 +1,7 @@
-/** All user-facing text in one place (ready for translations later). */
-export const STRINGS = {
+import { LANGUAGE, type Language } from '../i18n/language';
+
+/** All user-facing text in one place. Level pack and skin names live with their data (`Localized`). */
+const PL = {
   appTitle: 'Tumble',
   level: (n: number) => `Poziom ${n}`,
   moves: 'Ruchy',
@@ -41,4 +43,60 @@ export const STRINGS = {
   codeConfirm: 'OK',
   codeWrong: 'Nieprawidłowy szyfr',
   codeUnlocked: (name: string) => `Odblokowano: ${name}!`,
-} as const;
+  errorTitle: 'Ups, coś poszło nie tak',
+  errorBody: 'Twój postęp jest zapisany. Wróć do menu i graj dalej.',
+  errorBack: 'Wróć do menu',
+};
+
+export type Strings = typeof PL;
+
+const EN: Strings = {
+  appTitle: 'Tumble',
+  level: (n) => `Level ${n}`,
+  moves: 'Moves',
+  best: 'Best',
+  restart: 'Restart',
+  levels: 'Levels',
+  play: 'Play',
+  coins: (collected, total) => `● ${collected}/${total}`,
+  winTitle: 'Well done!',
+  winPerfect: 'Perfect',
+  winMoves: (moves, min) => `Moves: ${moves}  ·  best: ${min}`,
+  next: 'Next',
+  again: 'Play again',
+  allDone: 'That was the last level',
+  hint: (left) => `Hint · ${left}`,
+  buyHint: (price) => `Hint · ${price} ●`,
+  stuck: 'The goal can no longer be reached from here',
+  hintEarned: '+1 hint',
+  skins: 'Skins',
+  stars: (n) => `★ ${n}`,
+  skinCost: (n) => `● ${n}`,
+  buy: (price) => `Buy for ${price} ●`,
+  wear: 'Use',
+  wearing: 'In use',
+  tooExpensive: (missing) => `${missing} ● short`,
+  dailyGift: 'Daily gift',
+  giftDay: (n) => `Day ${n}`,
+  giftClaim: 'Claim',
+  giftTomorrow: 'Come back tomorrow',
+  giftReward: (coins, hints) =>
+    [coins > 0 ? `+${coins} ●` : '', hints > 0 ? `+${hints} 💡` : ''].filter(Boolean).join('  '),
+  close: 'Close',
+  settings: 'Settings',
+  soundEffects: 'Sounds',
+  music: 'Music',
+  vibration: 'Vibration',
+  back: 'Back',
+  codePlaceholder: 'Code',
+  codeConfirm: 'OK',
+  codeWrong: 'Wrong code',
+  codeUnlocked: (name) => `Unlocked: ${name}!`,
+  errorTitle: 'Oops, something went wrong',
+  errorBody: 'Your progress is saved. Go back to the menu and keep playing.',
+  errorBack: 'Back to menu',
+};
+
+const TRANSLATIONS: Readonly<Record<Language, Strings>> = { pl: PL, en: EN };
+
+export const STRINGS: Readonly<Strings> = TRANSLATIONS[LANGUAGE];

@@ -94,7 +94,7 @@ test('skins are previewed, bought with coins and the choice is kept', async ({ p
     await page.getByRole('button', { name: 'Poziomy' }).click();
   }
   await expect(page.getByTestId('wallet')).toHaveText(String(3 * PERFECT_FIRST_WIN));
-  await page.getByRole('button', { name: '←' }).click();
+  await page.getByRole('button', { name: 'Wróć' }).click();
   await page.getByRole('button', { name: 'Skórki' }).click();
   await page.getByRole('button', { name: 'Miętowy' }).click();
   await page.getByRole('button', { name: 'Kup za 100 ●' }).click();
@@ -150,7 +150,7 @@ test('every skin can be worn in a level without errors', async ({ page }) => {
 
 test('settings switch sounds, music and vibration, and remember them', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: '⚙️' }).click();
+  await page.getByRole('button', { name: 'Ustawienia' }).click();
   await expect(page.getByText('Ustawienia', { exact: true })).toBeVisible();
   await page.getByRole('switch', { name: 'Muzyka' }).click();
   await page.getByRole('switch', { name: 'Wibracje' }).click();
@@ -161,4 +161,20 @@ test('settings switch sounds, music and vibration, and remember them', async ({ 
     return raw ? (JSON.parse(raw) as { state: { sound: boolean; music: boolean; haptics: boolean } }).state : null;
   });
   expect(settings).toEqual({ sound: true, music: false, haptics: false });
+});
+
+test.describe('on a device in another language', () => {
+  test.use({ locale: 'en-US' });
+
+  test('the game is in English, level packs and skins included', async ({ page }) => {
+    await page.goto('/?e2e');
+    await page.waitForFunction(() => window.tumble !== undefined);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('button', { name: 'Play' })).toContainText('Level 1');
+    await page.getByRole('button', { name: 'Levels', exact: true }).click();
+    await expect(page.getByText('First steps', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Skins' }).click();
+    await expect(page.getByRole('button', { name: 'Mint' })).toBeVisible();
+  });
 });

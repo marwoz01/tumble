@@ -5,17 +5,19 @@ import { UI } from './theme';
 
 interface Props {
   readonly label: string;
+  /** What screen readers announce; defaults to the label (set it for icon-only buttons). */
+  readonly accessibilityLabel?: string;
   readonly onPress: () => void;
   readonly variant?: 'primary' | 'secondary';
   readonly disabled?: boolean;
 }
 
-export function Button({ label, onPress, variant = 'secondary', disabled = false }: Props) {
+export function Button({ label, accessibilityLabel, onPress, variant = 'secondary', disabled = false }: Props) {
   const primary = variant === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
       onPress={() => {
         playSound('tap');

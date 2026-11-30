@@ -55,6 +55,17 @@ Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadz
   upadek, restart, podpowiedzi, każda mechanika oraz przejście każdego poziomu w minimum ruchów w prawdziwej aplikacji.
 - ✅ ESLint (`npm run lint`).
 
+## Wydanie 1.0 (bez monetyzacji)
+
+- ✅ Identyfikatory (`com.marcelgames.tumble`), iPad (pełny ekran, pion), `eas.json` z profilami i auto-numeracją buildów.
+- ✅ Ikona, ikona adaptacyjna i monochromatyczna Androida, splash, grafika do Play – `npm run icons`.
+- ✅ Polski i angielski według języka urządzenia (z nazwami paczek i skórek).
+- ✅ ErrorBoundary zamiast białego ekranu; przełącznik wyciszenia iPhone'a wycisza grę.
+- ✅ Teksty do sklepów i polityka prywatności (`store/`), zrzuty ekranu – `npm run screenshots`.
+- Do zrobienia po stronie kont: `eas init`, polityka prywatności pod publicznym adresem, zamknięte testy w Play
+  (12 testerów × 14 dni dla nowego konta osobistego), aktualizacje OTA (`eas update:configure`), raporty awarii (Sentry).
+- Do sprawdzenia na prawdziwych telefonach: płynność na słabym Androidzie (3 sceny z cieniami), wygląd na iPadzie.
+
 ## Etap 5 – monetyzacja
 
 | Element | Pomysł |

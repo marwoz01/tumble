@@ -38,6 +38,12 @@ A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameSto
 - End-to-end tests: `npm run e2e` (Playwright, local Chrome, WebGL on SwiftShader). It builds the web export and serves it on port 8790;
   `?e2e` exposes the stores as `window.tumble` so tests wait for animations instead of sleeping. `e2e/levels.spec.ts` wins every level.
 - Lint: `npm run lint` (ESLint flat config, `eslint-config-expo`).
+- Languages: Polish and English, picked from the device language (`src/i18n/language.ts`; web preview: `?lang=en`).
+  Every user-facing text goes into both `PL` and `EN` in `src/ui/strings.ts`; pack and skin names are `Localized` records.
+- Store assets: `npm run icons` redraws the icon, splash and Play feature graphic (`scripts/make-icons.mjs`);
+  `npm run screenshots` writes store screenshots to `store/screenshots/` (heavy: WebGL on the CPU). Listing texts and
+  privacy policy: `store/listing.md`, `store/privacy-policy.md`.
+- e2e without a local Chrome: `PW_CHANNEL=msedge npm run e2e -- --workers=1` (each worker renders WebGL on the CPU).
 
 ## Building with EAS
 

@@ -20,7 +20,8 @@ describe('skins', () => {
   it('every skin has a name and a swatch', () => {
     for (const skin of SKINS) {
       expect(skin.swatch.length).toBeGreaterThan(0);
-      expect(skin.name.length).toBeGreaterThan(0);
+      expect(skin.name.pl.length).toBeGreaterThan(0);
+      expect(skin.name.en.length).toBeGreaterThan(0);
     }
   });
 
