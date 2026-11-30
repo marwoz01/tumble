@@ -1,6 +1,7 @@
 // Synthesizes the game's sound effects and a music loop per biome into assets/sounds/*.wav (no samples, no licences).
 //   node scripts/make-sounds.mjs
 // Everything is deterministic: the same script always writes the same files.
+import { Buffer } from 'node:buffer';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
