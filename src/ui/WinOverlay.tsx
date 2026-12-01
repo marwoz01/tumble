@@ -24,7 +24,7 @@ const COINS_DELAY_MS = CARD_DELAY_MS + 700;
 const COIN_FLIGHT_MS = 650;
 const COIN_STAGGER_MS = 70;
 const COIN_SIZE = sc(26);
-const PILL_HEIGHT = sc(38);
+const PILL_HEIGHT = sc(34);
 
 interface FlyingCoin {
   readonly progress: Animated.Value;

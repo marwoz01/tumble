@@ -60,6 +60,12 @@ export const BIOME_ART: Readonly<Record<BiomeId, BiomeArt>> = {
 
 export { islandShadow };
 
+/** Widths (points, before tablet scaling) the pictures are shown at: islands on the world map and at the foot of a
+ * level map, decorations beside the level path. The preloader decodes them at exactly these sizes. */
+export const WORLD_ISLAND_WIDTH = 184;
+export const MAP_ISLAND_WIDTH = 220;
+export const MAP_PROP_WIDTH = 70;
+
 /** A picture shown `width` points wide: its height, and where its anchor lands (points from its top left corner). */
 export interface PicturePlace {
   readonly width: number;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 
 import { sc, scaledStyles } from './scale';
+import { UI } from './theme';
 
 /**
  * A chunky gold coin drawn with views: dark outline, a thick rim that is darker at the bottom (so it reads as a
@@ -33,7 +34,7 @@ export function CoinIcon({ size = sc(22) }: { size?: number }) {
   );
 }
 
-/** The wallet: a dark pill with the amount in bold white and the coin on its edge; the amount pops when it changes. */
+/** The wallet: coin icon and amount; the amount pops whenever it changes. */
 export function WalletPill({
   amount,
   style,
@@ -55,7 +56,7 @@ export function WalletPill({
   }, [amount, scale]);
   return (
     <Animated.View style={[styles.pill, style, { transform: [{ scale }] }]} onLayout={onLayout} testID="wallet">
-      <CoinIcon size={sc(28)} />
+      <CoinIcon size={sc(24)} />
       <Text style={styles.amount}>{amount}</Text>
     </Animated.View>
   );
@@ -78,22 +79,13 @@ const styles = scaledStyles({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#24324f',
+    backgroundColor: UI.card,
     borderRadius: 999,
-    paddingLeft: 3,
-    paddingRight: 14,
-    paddingVertical: 3,
-    borderWidth: 2,
-    borderColor: '#141c30',
+    paddingLeft: 4,
+    paddingRight: 12,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#e8d9b8',
   },
-  amount: {
-    fontSize: 17,
-    fontWeight: '900',
-    color: '#ffffff',
-    fontVariant: ['tabular-nums'],
-    minWidth: 24,
-    textShadowColor: 'rgba(0,0,0,0.45)',
-    textShadowOffset: { width: 0, height: 1.5 },
-    textShadowRadius: 0.5,
-  },
+  amount: { fontSize: 16, fontWeight: '800', color: UI.ink, fontVariant: ['tabular-nums'], minWidth: 24 },
 });

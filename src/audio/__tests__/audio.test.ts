@@ -71,21 +71,26 @@ describe('music choice', () => {
   );
 
   it('plays the biome of the level in a game', () => {
-    expect(musicBiomeFor('game', firstOf(5), 0, {})).toBe('volcano');
+    expect(musicBiomeFor('game', firstOf(5), 'meadow', {})).toBe('volcano');
   });
 
-  it('plays the biome on screen on the level map', () => {
-    expect(musicBiomeFor('levels', 0, 3, {})).toBe('jungle');
+  it('keeps whatever is playing in the menus, wherever the player browses', () => {
+    for (const screen of ['home', 'biomes', 'levels', 'skins'] as const) {
+      expect(musicBiomeFor(screen, firstOf(5), 'desert', meadowDone)).toBe('desert');
+    }
   });
 
-  it('plays the biome the player has reached elsewhere', () => {
-    expect(musicBiomeFor('home', 0, 0, {})).toBe('meadow');
-    expect(musicBiomeFor('biomes', 0, 0, meadowDone)).toBe('winter');
+  it('starts with the biome the player has reached when nothing plays yet', () => {
+    expect(musicBiomeFor('home', 0, null, {})).toBe('meadow');
+    expect(musicBiomeFor('biomes', 0, null, meadowDone)).toBe('winter');
   });
 });
 
 describe('biome music', () => {
-  it('loads one loop at a time and swaps it when the biome changes', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('swaps loops with a fade: the old one goes quiet and is released, the new one comes up', () => {
     initAudio();
     const effects = players.length;
     setMusicBiome('winter');
@@ -98,7 +103,13 @@ describe('biome music', () => {
 
     setMusicBiome('space');
     expect(players).toHaveLength(effects + 2);
+    const space = players.at(-1);
+    expect(space?.volume).toBe(0);
+    expect(winter?.removed).toBe(false); // still fading out
+    jest.advanceTimersByTime(2000);
     expect(winter?.removed).toBe(true);
+    expect(winter?.volume).toBeCloseTo(0);
+    expect(space?.volume).toBeGreaterThan(0.3);
     expect(players.at(-1)?.removed).toBe(false);
     expect(players.filter((p) => p.loop && !p.removed)).toHaveLength(1);
   });

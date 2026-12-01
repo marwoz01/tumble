@@ -14,7 +14,7 @@ import { UI } from './theme';
 import { WalletPill } from './Wallet';
 import { LivesPill } from './Lives';
 import { Appear, Avatar, ClimbingScroll, FloatingIsland, floatingIslandHeight } from './mapParts';
-import { BIOME_ART, propPlace } from './biomeArt';
+import { BIOME_ART, MAP_ISLAND_WIDTH, MAP_PROP_WIDTH, propPlace } from './biomeArt';
 import { BIOME_LOOKS } from './biomeLook';
 import { DIFFICULTY_LOOKS } from './difficultyLook';
 
@@ -30,12 +30,12 @@ const BANNER_HEIGHT = 48;
 const SECTION_PADDING = 16;
 const CONTENT_TOP = 8;
 /** Width of the decorations beside the path; each stands on its slab beside its level. */
-const DECORATION = 70;
+const DECORATION = MAP_PROP_WIDTH;
 const DECORATION_PLACE = propPlace(DECORATION);
 /** Where the decoration goes for a level at each zigzag position: the other side of the path. */
 const DECORATION_X = [[0.12, 0.88], [0.18, 0.18], [0.88, 0.12], [0.82, 0.82]] as const;
 /** The biome's island at the foot of the path, where the climb starts. */
-const BASE_ISLAND = 220;
+const BASE_ISLAND = MAP_ISLAND_WIDTH;
 const BASE_HEIGHT = floatingIslandHeight(BASE_ISLAND);
 
 /** Height of one biome's stretch of the map: path with its levels, the biome's island, then the entrance banner. */
@@ -184,6 +184,7 @@ export function LevelSelectScreen() {
                   {picture !== undefined && (
                     <Image
                       accessible={false}
+                      fadeDuration={0}
                       source={picture}
                       style={[
                         styles.decoration,

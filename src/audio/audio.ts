@@ -99,6 +99,10 @@ const VOLUME: Readonly<Record<SoundName, number>> = {
 /** Players per sound: how many copies can ring at once. */
 const POOL_SIZE: Partial<Record<SoundName, number>> = { roll: 3, coinTick: 4, coin: 2, crumble: 3, tap: 2 };
 const MUSIC_VOLUME = 0.32;
+/** A new loop fades in over this long; the old one fades out over FADE_OUT_MS before it is released. */
+const FADE_IN_MS = 1800;
+const FADE_OUT_MS = 600;
+const FADE_STEP_MS = 50;
 
 interface Pool {
   readonly players: AudioPlayer[];
@@ -111,6 +115,47 @@ let musicBiome: BiomeId | null = null;
 /** Browsers only allow audio after the first tap or key press. */
 let webUnlocked = Platform.OS !== 'web';
 let appActive = true;
+
+/** Ramps a player's volume to `to` over `ms`, then calls `done`. */
+function fadeVolume(player: AudioPlayer, to: number, ms: number, done?: () => void): void {
+  let from = 0;
+  try {
+    from = player.volume;
+  } catch {
+    // never let audio break the game
+  }
+  const steps = Math.max(1, Math.round(ms / FADE_STEP_MS));
+  let step = 0;
+  const timer = setInterval(() => {
+    step++;
+    try {
+      player.volume = from + ((to - from) * step) / steps;
+    } catch {
+      // never let audio break the game
+    }
+    if (step >= steps) {
+      clearInterval(timer);
+      done?.();
+    }
+  }, FADE_STEP_MS);
+}
+
+/** Fades a loop out and releases it. */
+function retire(player: AudioPlayer): void {
+  fadeVolume(player, 0, FADE_OUT_MS, () => {
+    try {
+      player.pause();
+      player.remove();
+    } catch {
+      // never let audio break the game
+    }
+  });
+}
+
+/** The biome whose loop is loaded (playing, or paused by the settings), or null before the first one. */
+export function currentMusicBiome(): BiomeId | null {
+  return musicBiome;
+}
 
 function syncMusic(): void {
   if (!music) return;
@@ -186,27 +231,25 @@ export function vary(spread = 0.08): number {
 }
 
 /**
- * Plays the music of `biome`. The previous loop is released first, so only one is ever loaded;
- * asking for the biome already playing does nothing.
+ * Plays the music of `biome`: the previous loop fades out and is released, the new one fades in, so at most two
+ * overlap for a moment. Asking for the biome already playing does nothing.
  */
 export function setMusicBiome(biome: BiomeId): void {
   if (!pools || biome === musicBiome) return;
-  try {
-    music?.pause();
-    music?.remove();
-  } catch {
-    // never let audio break the game
-  }
+  const previous = music;
   music = null;
   musicBiome = biome;
+  if (previous) retire(previous);
   try {
     music = createAudioPlayer(MUSIC_FILES[biome]);
     music.loop = true;
-    music.volume = MUSIC_VOLUME;
+    // The first loop of a session starts at full volume; a change of biome fades in.
+    music.volume = previous ? 0 : MUSIC_VOLUME;
   } catch {
     music = null;
   }
   syncMusic();
+  if (music && previous) fadeVolume(music, MUSIC_VOLUME, FADE_IN_MS);
 }
 
 /** The sound of a mechanic in a biome: its own sound in the biome it belongs to, the plain one elsewhere. */

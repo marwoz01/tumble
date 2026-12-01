@@ -5,6 +5,7 @@ import { formatCountdown, livesAt, msToNextLife, type Lives } from '../store/liv
 import { useProgressStore } from '../store/progressStore';
 import { sc, scaledStyles } from './scale';
 import { STRINGS } from './strings';
+import { UI } from './theme';
 
 /** The current time, ticking every second while `active` (for countdowns). */
 export function useNow(active = true): number {
@@ -61,7 +62,7 @@ export function HeartIcon({ size = sc(30), value }: { size?: number; value?: num
 }
 
 /**
- * Lives in a dark pill like the wallet: the heart with the count on it, then "Full" or the countdown to the next life.
+ * Lives in a pill like the wallet: the heart with the count on it, then "Full" or the countdown to the next life.
  * The heart pops when a life is lost or comes back.
  */
 export function LivesPill({ compact = false, timer = true }: { compact?: boolean; timer?: boolean }) {
@@ -85,7 +86,7 @@ export function LivesPill({ compact = false, timer = true }: { compact?: boolean
       accessibilityLabel={STRINGS.livesLabel(count, nextIn === null ? null : formatCountdown(nextIn))}
     >
       <Animated.View style={{ transform: [{ scale }] }}>
-        <HeartIcon size={sc(compact ? 26 : 30)} value={count} />
+        <HeartIcon size={sc(compact ? 24 : 26)} value={count} />
       </Animated.View>
       {timer && (!compact || nextIn !== null) && <Text style={[styles.label, compact && styles.labelCompact]}>{label}</Text>}
     </View>
@@ -108,15 +109,15 @@ const styles = scaledStyles({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#24324f',
+    backgroundColor: UI.card,
     borderRadius: 999,
     paddingLeft: 4,
     paddingRight: 12,
-    paddingVertical: 3,
-    borderWidth: 2,
-    borderColor: '#141c30',
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#e8d9b8',
   },
   pillCompact: { paddingRight: 8, gap: 4 },
-  label: { fontSize: 15, fontWeight: '900', color: '#ffffff', fontVariant: ['tabular-nums'], minWidth: 44 },
+  label: { fontSize: 15, fontWeight: '800', color: UI.ink, fontVariant: ['tabular-nums'], minWidth: 44 },
   labelCompact: { fontSize: 13, minWidth: 0 },
 });

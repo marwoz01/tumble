@@ -4,16 +4,15 @@ import type { Screen } from '../store/gameStore';
 import { furthestOpenBiome, type LevelProgress } from '../store/progressStore';
 
 /**
- * Which biome's music plays: the biome of the level in a game, the biome whose levels are on screen
- * on the level map, and the biome the player has reached everywhere else.
+ * Which biome's music plays. In a game: the biome of the level. In the menus the music never changes: whatever is
+ * playing keeps playing, so browsing maps does not flip tracks; before anything plays, the biome the player reached.
  */
 export function musicBiomeFor(
   screen: Screen,
   levelIndex: number,
-  biomeIndex: number,
+  playing: BiomeId | null,
   completed: Readonly<Record<string, LevelProgress>>,
 ): BiomeId {
-  const index =
-    screen === 'game' ? biomeIndexOfLevel(levelIndex) : screen === 'levels' ? biomeIndex : furthestOpenBiome(completed);
-  return BIOMES[index]?.id ?? 'meadow';
+  if (screen === 'game') return BIOMES[biomeIndexOfLevel(levelIndex)]?.id ?? 'meadow';
+  return playing ?? BIOMES[furthestOpenBiome(completed)]?.id ?? 'meadow';
 }

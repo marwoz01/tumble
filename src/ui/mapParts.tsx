@@ -140,6 +140,7 @@ export function FloatingIsland({ biome, width, faded = false, avatar = false }: 
     <View style={{ width: island.width, height: sc(floatingIslandHeight(width)) }} pointerEvents="none">
       <Image
         accessible={false}
+        fadeDuration={0}
         source={islandShadow}
         style={{
           position: 'absolute',
@@ -153,6 +154,7 @@ export function FloatingIsland({ biome, width, faded = false, avatar = false }: 
       <Animated.View style={{ transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -sc(ISLAND_BOB)] }) }] }}>
         <Image
           accessible={false}
+          fadeDuration={0}
           source={BIOME_ART[biome].island}
           style={{ width: island.width, height: island.height, opacity: faded ? 0.42 : 1 }}
         />

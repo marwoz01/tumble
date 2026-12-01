@@ -10,39 +10,39 @@ import { isSkinOwned, skinById, skinForCode, visibleSkins, type Skin } from '../
 import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
 import { sc, scaledStyles } from './scale';
+import { Button } from './Button';
 import { SkinAction } from './SkinAction';
 import { SkinViewer } from './SkinViewer';
 import { STRINGS } from './strings';
+import { UI } from './theme';
 import { CoinIcon, WalletPill } from './Wallet';
 
 /** Taps on the title that reveal the code field. */
 const SECRET_TAPS = 5;
 const SECRET_TAP_WINDOW_MS = 2500;
 
-/** The shop's colours: a deep blue backdrop, like a game store. */
-const SHOP = {
-  background: '#2459a0',
-  header: '#1b4380',
-  headerEdge: '#122f5c',
-  panel: '#3a78cc',
-  panelEdge: '#1f4f94',
-  tabIdle: '#8fc0ff',
-} as const;
+/** Card borders like the rest of the game. */
+const EDGE = '#e2d8c8';
 
-/** Card colours by kind and price: blue for the cheap ones, purple, then gold; green rewards, pink secrets. */
+/**
+ * A card's rank colour, from the game's own palette: teal for the cheap skins, the skins-button violet, then the
+ * gift-button gold; meadow green for biome rewards, the block's terracotta for secrets.
+ */
 interface Tier {
-  readonly face: string;
-  readonly top: string;
+  /** The band under the name and the price band. */
   readonly band: string;
+  /** The card's chunky bottom edge. */
   readonly edge: string;
+  /** Text on the band. */
+  readonly ink: string;
 }
 
 const TIERS = {
-  basic: { face: '#3d8ef0', top: '#5aa6ff', band: '#2a6fcc', edge: '#17448a' },
-  rare: { face: '#9b59e8', top: '#b47bf5', band: '#7a3cc8', edge: '#4c1f8a' },
-  epic: { face: '#f5b82e', top: '#ffd25c', band: '#d8940f', edge: '#8a5a05' },
-  reward: { face: '#45b864', top: '#66d184', band: '#2f9a4c', edge: '#1c6431' },
-  secret: { face: '#ec4c9b', top: '#ff72b6', band: '#c92d7b', edge: '#7e1449' },
+  basic: { band: '#d5ebe7', edge: '#8cc4bb', ink: '#2c6f67' },
+  rare: { band: '#e6e0f7', edge: '#a99ae0', ink: '#5e4aa3' },
+  epic: { band: '#fbecc8', edge: '#e0b45c', ink: '#9a6a0c' },
+  reward: { band: '#e1eed3', edge: '#9cc47a', ink: '#4c7a2a' },
+  secret: { band: '#f6ddd5', edge: '#e0927d', ink: '#a8402b' },
 } as const satisfies Record<string, Tier>;
 
 function tierOf(skin: Skin): Tier {
@@ -77,16 +77,17 @@ function BlockSwatch({ skin, dim }: { skin: Skin; dim: boolean }) {
 }
 
 /** What the bottom band of a card says: worn, owned, free, the price, or the biome that awards it. */
-function CardPrice({ skin, owned, worn }: { skin: Skin; owned: boolean; worn: boolean }) {
-  if (worn) return <Text style={styles.priceText}>✓</Text>;
-  if (owned) return <Text style={styles.priceText}>{STRINGS.shopOwned}</Text>;
+function CardPrice({ skin, owned, worn, ink }: { skin: Skin; owned: boolean; worn: boolean; ink: string }) {
+  const text = [styles.priceText, { color: ink }];
+  if (worn) return <Text style={text}>✓</Text>;
+  if (owned) return <Text style={text}>{STRINGS.shopOwned}</Text>;
   const biome = BIOMES.find((b) => b.id === skin.biome);
-  if (biome) return <Text style={styles.priceSmall}>🏆 {localize(biome.name)}</Text>;
-  if (skin.cost === 0) return <Text style={styles.priceText}>{STRINGS.shopFree}</Text>;
+  if (biome) return <Text style={[styles.priceSmall, { color: ink }]}>🏆 {localize(biome.name)}</Text>;
+  if (skin.cost === 0) return <Text style={text}>{STRINGS.shopFree}</Text>;
   return (
     <View style={styles.priceRow}>
-      <CoinIcon size={sc(20)} />
-      <Text style={styles.priceText}>{skin.cost}</Text>
+      <CoinIcon size={sc(18)} />
+      <Text style={[styles.priceText, styles.priceCoins]}>{skin.cost}</Text>
     </View>
   );
 }
@@ -107,7 +108,6 @@ function ShopCard({
   onPress: () => void;
 }) {
   const tier = tierOf(skin);
-  const dark = tier === TIERS.epic;
   return (
     <Pressable
       accessibilityRole="button"
@@ -119,14 +119,20 @@ function ShopCard({
       }}
       style={({ pressed }) => [{ width }, pressed && styles.pressed]}
     >
-      <View style={[styles.card, { backgroundColor: tier.face, borderColor: previewed ? '#ffffff' : tier.edge }]}>
-        <View style={[styles.cardGlow, { backgroundColor: tier.top }]} />
-        <Text style={[styles.cardName, dark && styles.cardNameDark]} numberOfLines={1}>
-          {localize(skin.name)}
-        </Text>
+      <View
+        style={[
+          styles.card,
+          { borderColor: previewed ? UI.accent : EDGE, borderBottomColor: previewed ? UI.accent : tier.edge },
+        ]}
+      >
+        <View style={[styles.cardTop, { backgroundColor: tier.band }]}>
+          <Text style={styles.cardName} numberOfLines={1}>
+            {localize(skin.name)}
+          </Text>
+        </View>
         <BlockSwatch skin={skin} dim={!owned && skin.biome !== undefined} />
         <View style={[styles.cardBand, { backgroundColor: tier.band }]}>
-          <CardPrice skin={skin} owned={owned} worn={worn} />
+          <CardPrice skin={skin} owned={owned} worn={worn} ink={tier.ink} />
         </View>
         {worn && (
           <View style={styles.wornBadge}>
@@ -175,7 +181,7 @@ function useSecretCode(onUnlock: (skin: Skin) => void) {
 
 /**
  * The skin shop: a turning preview of the chosen skin with its button (wear / buy / earn) on top, and the skins as
- * colourful cards below, in two tabs: skins for coins (and found secrets), and the biome rewards.
+ * cards below, in two tabs: skins for coins (and found secrets), and the biome rewards.
  */
 export function SkinsScreen() {
   const insets = useSafeAreaInsets();
@@ -205,26 +211,10 @@ export function SkinsScreen() {
     return <SkinViewer skinId={preview.id} skinIds={skins.map((s) => s.id)} onChange={setPreviewId} onClose={closeViewer} />;
   }
 
-  const switchTab = (next: Tab) => {
-    playSound('tap');
-    setTab(next);
-  };
-
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: insets.top + sc(8) }]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={STRINGS.back}
-          onPress={() => {
-            playSound('tap');
-            showHome();
-          }}
-          hitSlop={8}
-          style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-        >
-          <Text style={styles.backArrow}>◀</Text>
-        </Pressable>
+        <Button label={STRINGS.back} onPress={showHome} />
         <Pressable style={styles.titleBox} onPress={secret.tapTitle} accessibilityRole="header">
           <Text style={styles.title}>{STRINGS.skins}</Text>
         </Pressable>
@@ -232,20 +222,25 @@ export function SkinsScreen() {
       </View>
 
       <View style={styles.tabs}>
-        {(['skins', 'rewards'] as const).map((id) => (
-          <Pressable
-            key={id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === id }}
-            onPress={() => switchTab(id)}
-            style={styles.tab}
-          >
-            <Text style={[styles.tabText, tab === id && styles.tabTextActive]}>
-              {id === 'skins' ? STRINGS.shopSkins : STRINGS.shopRewards}
-            </Text>
-            {tab === id && <View style={styles.tabLine} />}
-          </Pressable>
-        ))}
+        {(['skins', 'rewards'] as const).map((id) => {
+          const active = tab === id;
+          return (
+            <Pressable
+              key={id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              onPress={() => {
+                playSound('tap');
+                setTab(id);
+              }}
+              style={[styles.tab, active && styles.tabActive]}
+            >
+              <Text style={[styles.tabText, active && styles.tabTextActive]}>
+                {id === 'skins' ? STRINGS.shopSkins : STRINGS.shopRewards}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       {secret.open && (
@@ -255,16 +250,14 @@ export function SkinsScreen() {
             onChangeText={secret.setCode}
             onSubmitEditing={secret.submit}
             placeholder={STRINGS.codePlaceholder}
-            placeholderTextColor="#8fa9d6"
+            placeholderTextColor={UI.muted}
             autoCapitalize="characters"
             autoCorrect={false}
             autoFocus
             accessibilityLabel={STRINGS.codePlaceholder}
             style={styles.codeInput}
           />
-          <Pressable accessibilityRole="button" accessibilityLabel={STRINGS.codeConfirm} onPress={secret.submit} style={styles.codeButton}>
-            <Text style={styles.codeButtonText}>{STRINGS.codeConfirm}</Text>
-          </Pressable>
+          <Button label={STRINGS.codeConfirm} variant="primary" onPress={secret.submit} />
         </View>
       )}
       {secret.message && (
@@ -282,7 +275,7 @@ export function SkinsScreen() {
             }}
             style={({ pressed }) => [styles.stage, pressed && styles.pressed]}
           >
-            <SkinPreview skin={preview} background={SHOP.panel} />
+            <SkinPreview skin={preview} />
             <View style={styles.zoom} pointerEvents="none">
               <Text style={styles.zoomText}>⤢</Text>
             </View>
@@ -314,69 +307,53 @@ export function SkinsScreen() {
   );
 }
 
-const outlined = {
-  color: '#ffffff',
-  fontWeight: '900',
-  textShadowColor: 'rgba(0,0,0,0.45)',
-  textShadowOffset: { width: 0, height: 1.5 },
-  textShadowRadius: 0.5,
-} as const;
-
 const styles = scaledStyles({
-  screen: { flex: 1, backgroundColor: SHOP.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingBottom: 10,
-    gap: 12,
-    backgroundColor: SHOP.header,
-    borderBottomWidth: 3,
-    borderBottomColor: SHOP.headerEdge,
-  },
-  backButton: {
-    width: 46,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: '#e9eef7',
-    borderWidth: 2,
-    borderColor: '#9fb0cc',
-    borderBottomWidth: 5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backArrow: { fontSize: 20, color: '#2b3a55', fontWeight: '900' },
+  screen: { flex: 1, backgroundColor: UI.background },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8, gap: 12 },
   titleBox: { flex: 1 },
-  title: { ...outlined, fontSize: 26, letterSpacing: 0.5 },
-  tabs: { flexDirection: 'row', backgroundColor: SHOP.header, paddingHorizontal: 12 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 10 },
-  tabText: { fontSize: 17, fontWeight: '900', color: SHOP.tabIdle, letterSpacing: 1, textTransform: 'uppercase' },
-  tabTextActive: { color: '#ffffff' },
-  tabLine: { position: 'absolute', bottom: 0, left: '22%', right: '22%', height: 4, borderRadius: 2, backgroundColor: '#ffffff' },
-  codeRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 10, alignItems: 'center' },
+  title: { textAlign: 'center', fontSize: 22, fontWeight: '800', color: UI.ink },
+  tabs: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginBottom: 4,
+    padding: 4,
+    gap: 4,
+    borderRadius: UI.radius,
+    backgroundColor: '#e4d9c6',
+  },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: UI.radius - 4 },
+  tabActive: {
+    backgroundColor: UI.card,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  tabText: { fontSize: 16, fontWeight: '800', color: UI.muted },
+  tabTextActive: { color: UI.accent },
+  codeRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 8, alignItems: 'center' },
   codeInput: {
     flex: 1,
-    backgroundColor: SHOP.header,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: SHOP.headerEdge,
+    backgroundColor: UI.card,
+    borderRadius: UI.radius,
+    borderWidth: 1,
+    borderColor: EDGE,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 2,
-    color: '#ffffff',
+    color: UI.ink,
   },
-  codeButton: { backgroundColor: '#45b864', borderRadius: 12, paddingHorizontal: 18, paddingVertical: 12 },
-  codeButtonText: { ...outlined, fontSize: 16 },
-  codeMessage: { textAlign: 'center', fontSize: 15, fontWeight: '800', color: '#ffb3b3', paddingTop: 8 },
-  codeMessageOk: { color: '#a6f5b8' },
-  content: { alignItems: 'center', paddingTop: 12, gap: 12 },
+  codeMessage: { textAlign: 'center', fontSize: 15, fontWeight: '700', color: UI.accent, paddingTop: 8 },
+  codeMessageOk: { color: UI.success },
+  content: { alignItems: 'center', paddingTop: 10, gap: 12 },
   panel: {
-    backgroundColor: SHOP.panel,
+    backgroundColor: UI.card,
     borderRadius: 20,
-    borderWidth: 3,
-    borderColor: SHOP.panelEdge,
+    borderWidth: 1,
+    borderColor: EDGE,
     overflow: 'hidden',
   },
   stage: { width: '100%' },
@@ -389,83 +366,88 @@ const styles = scaledStyles({
     borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    backgroundColor: UI.card,
+    borderWidth: 1,
+    borderColor: EDGE,
   },
-  zoomText: { fontSize: 20, fontWeight: '900', color: '#2b3a55' },
+  zoomText: { fontSize: 20, fontWeight: '900', color: UI.ink },
   previewBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 12,
-    backgroundColor: SHOP.panelEdge,
+    borderTopWidth: 1,
+    borderTopColor: EDGE,
   },
-  previewName: { ...outlined, fontSize: 22, flexShrink: 1 },
-  note: { fontSize: 14, fontWeight: '800', color: '#cfe0ff', textAlign: 'center' },
+  previewName: { fontSize: 22, fontWeight: '800', color: UI.ink, flexShrink: 1 },
+  note: { fontSize: 14, fontWeight: '700', color: UI.muted, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  pressed: { transform: [{ scale: 0.96 }] },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.96 }] },
   card: {
     height: 150,
-    borderRadius: 16,
-    borderWidth: 3,
+    borderRadius: UI.radius,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    backgroundColor: UI.card,
     alignItems: 'center',
     overflow: 'hidden',
   },
-  cardGlow: { position: 'absolute', top: 0, left: 0, right: 0, height: 56, opacity: 0.8 },
-  cardName: { ...outlined, fontSize: 14, marginTop: 7, paddingHorizontal: 6 },
-  cardNameDark: { color: '#5a3a00', textShadowColor: 'rgba(255,255,255,0.5)' },
+  cardTop: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 5 },
+  cardName: { fontSize: 13, fontWeight: '800', color: UI.ink, paddingHorizontal: 6 },
   cardBand: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: 34,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
   },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  priceText: { ...outlined, fontSize: 17 },
-  priceSmall: { ...outlined, fontSize: 12 },
+  priceText: { fontSize: 15, fontWeight: '900' },
+  priceCoins: { color: UI.coin },
+  priceSmall: { fontSize: 11, fontWeight: '800' },
   wornBadge: {
     position: 'absolute',
     top: 4,
     right: 4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#45b864',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: UI.success,
     borderWidth: 2,
     borderColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  wornBadgeText: { color: '#ffffff', fontSize: 11, fontWeight: '900' },
-  block: { marginTop: 8, width: 40, alignItems: 'center' },
-  blockDim: { opacity: 0.45 },
+  wornBadgeText: { color: '#ffffff', fontSize: 10, fontWeight: '900' },
+  block: { marginTop: 10, width: 38, alignItems: 'center' },
+  blockDim: { opacity: 0.4 },
   blockTop: {
-    width: 40,
-    height: 12,
+    width: 38,
+    height: 11,
     flexDirection: 'row',
     overflow: 'hidden',
     borderTopLeftRadius: 5,
     borderTopRightRadius: 5,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderBottomWidth: 0,
-    borderColor: 'rgba(0,0,0,0.55)',
+    borderColor: 'rgba(46,39,35,0.35)',
   },
   blockTopLight: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.35)' },
   blockFront: {
-    width: 40,
-    height: 52,
+    width: 38,
+    height: 50,
     flexDirection: 'row',
     overflow: 'hidden',
     borderBottomLeftRadius: 6,
     borderBottomRightRadius: 6,
-    borderWidth: 2,
-    borderColor: 'rgba(0,0,0,0.55)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(46,39,35,0.35)',
   },
-  blockShine: { position: 'absolute', top: 4, left: 4, width: 6, bottom: 10, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.35)' },
-  blockShade: { position: 'absolute', top: 0, right: 0, width: 10, bottom: 0, backgroundColor: 'rgba(0,0,0,0.18)' },
+  blockShine: { position: 'absolute', top: 4, left: 4, width: 5, bottom: 10, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)' },
+  blockShade: { position: 'absolute', top: 0, right: 0, width: 9, bottom: 0, backgroundColor: 'rgba(0,0,0,0.15)' },
   band: { flex: 1 },
 });

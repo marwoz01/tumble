@@ -17,7 +17,7 @@ import {
   useProgressStore,
   type BiomeProgress,
 } from '../store/progressStore';
-import { islandPlace } from './biomeArt';
+import { WORLD_ISLAND_WIDTH, islandPlace } from './biomeArt';
 import { BIOME_LOOKS, type BiomeLook } from './biomeLook';
 import { Button } from './Button';
 import { Appear, ClimbingScroll, FloatingIsland } from './mapParts';
@@ -31,7 +31,7 @@ import { LivesPill } from './Lives';
 const ROW = 190;
 const ZIGZAG = [0.27, 0.73] as const;
 /** Width of a biome's island: two side by side fit across a phone. */
-const ISLAND = 184;
+const ISLAND = WORLD_ISLAND_WIDTH;
 /** Where the middle of an island lands in its picture: the path runs from island to island through it. */
 const MIDDLE = islandPlace(ISLAND).anchorY;
 /** Room above the top biome for its "New biome!" badge, and below the bottom one for its name. */

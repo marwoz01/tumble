@@ -8,6 +8,7 @@ import { useProgressStore } from '../store/progressStore';
 import { HeartIcon, useLives } from './Lives';
 import { sc, scaledStyles } from './scale';
 import { STRINGS } from './strings';
+import { UI } from './theme';
 import { CoinIcon } from './Wallet';
 
 /**
@@ -126,7 +127,7 @@ export function LivesSheet() {
           <View style={styles.body}>
             <HeartIcon size={sc(84)} value={count} />
             {count > 0 ? (
-              <SheetButton color="#4cc26a" edge="#2e8a46" accessibilityLabel={STRINGS.keepPlaying} onPress={continueWithLives}>
+              <SheetButton color="#6fa83f" edge="#4c7a2a" accessibilityLabel={STRINGS.keepPlaying} onPress={continueWithLives}>
                 <Text style={styles.buttonLabel}>▶ {STRINGS.keepPlaying}</Text>
               </SheetButton>
             ) : (
@@ -139,8 +140,8 @@ export function LivesSheet() {
             )}
             <Text style={styles.note}>{STRINGS.outOfLivesBody}</Text>
             <SheetButton
-              color="#3d8ef0"
-              edge="#1f5fb0"
+              color="#3f9e93"
+              edge="#2b6f68"
               accessibilityLabel={STRINGS.watchAd}
               disabled={ad.playing}
               onPress={ad.start}
@@ -149,8 +150,8 @@ export function LivesSheet() {
               {!ad.playing && <Text style={styles.buttonBadge}>{STRINGS.adReward}</Text>}
             </SheetButton>
             <SheetButton
-              color="#f5b82e"
-              edge="#b57d0c"
+              color="#f0b43c"
+              edge="#b67e14"
               accessibilityLabel={`${STRINGS.refillLives} ${LIVES_REFILL_PRICE}`}
               disabled={wallet < LIVES_REFILL_PRICE || ad.playing}
               onPress={() => {
@@ -185,36 +186,27 @@ export function LivesSheet() {
 }
 
 const styles = scaledStyles({
-  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10, 18, 40, 0.6)' },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(46, 39, 35, 0.45)' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   card: {
     width: 320,
     maxWidth: '100%',
-    borderRadius: 26,
-    backgroundColor: '#2a64b3',
-    borderWidth: 3,
-    borderColor: '#163a70',
+    borderRadius: 24,
+    backgroundColor: UI.card,
     overflow: 'hidden',
     shadowColor: '#000',
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.2,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 10 },
     elevation: 10,
   },
-  header: { backgroundColor: '#1d4a8c', paddingVertical: 14, alignItems: 'center' },
-  title: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#ffffff',
-    textShadowColor: 'rgba(0,0,0,0.35)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 1,
-  },
+  header: { paddingTop: 20, alignItems: 'center' },
+  title: { fontSize: 24, fontWeight: '800', color: UI.ink },
   body: { alignItems: 'center', padding: 20, gap: 14 },
   timerBox: { alignItems: 'center' },
-  timerLabel: { fontSize: 14, fontWeight: '800', color: '#cfe0ff' },
-  timer: { fontSize: 34, fontWeight: '900', color: '#ffffff', fontVariant: ['tabular-nums'] },
-  note: { fontSize: 13, fontWeight: '700', color: '#cfe0ff', textAlign: 'center' },
+  timerLabel: { fontSize: 14, fontWeight: '700', color: UI.muted },
+  timer: { fontSize: 34, fontWeight: '900', color: UI.ink, fontVariant: ['tabular-nums'] },
+  note: { fontSize: 13, fontWeight: '600', color: UI.muted, textAlign: 'center' },
   buttonBox: { width: 260, height: 58 },
   button: {
     position: 'absolute',
@@ -247,7 +239,7 @@ const styles = scaledStyles({
     textShadowOffset: { width: 0, height: 1.5 },
     textShadowRadius: 0.5,
   },
-  darkLabel: { color: '#5a3a00', textShadowColor: 'rgba(255,255,255,0.4)' },
+  darkLabel: { color: '#5a3d00', textShadowColor: 'rgba(255,255,255,0.4)' },
   buttonBadge: {
     fontSize: 14,
     fontWeight: '900',
@@ -276,11 +268,11 @@ const styles = scaledStyles({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#e5484d',
-    borderWidth: 2,
-    borderColor: '#ffffff',
+    backgroundColor: UI.background,
+    borderWidth: 1,
+    borderColor: '#e2d8c8',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  closeText: { fontSize: 16, fontWeight: '900', color: '#ffffff' },
+  closeText: { fontSize: 16, fontWeight: '900', color: UI.ink },
 });

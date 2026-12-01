@@ -4,11 +4,12 @@ import { BackHandler, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { initAudio, setMusicBiome } from './src/audio/audio';
+import { currentMusicBiome, initAudio, setMusicBiome } from './src/audio/audio';
 import { musicBiomeFor } from './src/audio/musicChoice';
 import { setFeedback } from './src/store/feedback';
 import { useGameStore } from './src/store/gameStore';
 import { useProgressStore } from './src/store/progressStore';
+import { ArtPreloader } from './src/ui/ArtPreloader';
 import { ErrorBoundary } from './src/ui/ErrorBoundary';
 import { GameScreen } from './src/ui/GameScreen';
 import { hapticFeedback } from './src/ui/haptics';
@@ -42,24 +43,29 @@ export default function App() {
     return () => subscription.remove();
   }, []);
 
-  // The music follows the biome on screen (the level's, the map's, or the one the player has reached).
+  // The music follows the level being played; in the menus whatever plays keeps playing (see musicBiomeFor).
   useEffect(() => {
     const update = () => {
-      const { screen: current, levelIndex, biomeIndex } = useGameStore.getState();
-      setMusicBiome(musicBiomeFor(current, levelIndex, biomeIndex, useProgressStore.getState().completed));
+      // Wait for the saved progress: the first loop is the biome the player has reached, and it then stays.
+      if (!useProgressStore.persist.hasHydrated()) return;
+      const { screen: current, levelIndex } = useGameStore.getState();
+      setMusicBiome(musicBiomeFor(current, levelIndex, currentMusicBiome(), useProgressStore.getState().completed));
     };
     update();
     const stopGame = useGameStore.subscribe(update);
     const stopProgress = useProgressStore.subscribe(update);
+    const stopHydration = useProgressStore.persist.onFinishHydration(update);
     return () => {
       stopGame();
       stopProgress();
+      stopHydration();
     };
   }, []);
 
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
+        <ArtPreloader />
         <ErrorBoundary onReset={() => useGameStore.getState().showHome()}>
           {screen === 'game' ? (
             <GameScreen />
