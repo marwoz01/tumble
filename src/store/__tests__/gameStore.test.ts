@@ -4,6 +4,7 @@ import { MAX_PENDING_ROLLS, backTarget, nextLevelAfterWin, selectShownState, use
 import { initialState, step } from '../../game/rules';
 import { nextMove } from '../../game/solver';
 import { DIRECTIONS, type Direction, type GameState } from '../../game/types';
+import { FULL_LIVES, LIVES_REFILL_PRICE, MAX_LIVES, livesAt } from '../lives';
 import { countStars, useProgressStore, type LevelProgress } from '../progressStore';
 import { DAILY_GIFTS, FIRST_WIN_COINS, HINT_PRICE, PERFECT_BONUS_COINS, REPLAY_COINS } from '../rewards';
 
@@ -83,6 +84,57 @@ describe('gameStore', () => {
     finishAnimations();
     expect(store().winVisible).toBe(true);
     expect(win).toHaveBeenCalledTimes(1);
+  });
+
+  describe('lives', () => {
+    const lives = () => livesAt(useProgressStore.getState().lives, Date.now()).count;
+    const fall = () => {
+      store().move('west');
+      finishAnimations();
+    };
+
+    it('a fall costs a life; a restart or a win does not', () => {
+      fall();
+      expect(lives()).toBe(MAX_LIVES - 1);
+      store().restart();
+      store().move('east');
+      store().move('east');
+      expect(lives()).toBe(MAX_LIVES - 1);
+    });
+
+    it('losing the last life brings up the "out of lives" sheet and stops play', () => {
+      for (let i = 0; i < MAX_LIVES; i++) fall();
+      expect(lives()).toBe(0);
+      expect(store().livesPrompt).toBe(true);
+      const moves = store().session.moves;
+      store().move('east');
+      expect(store().session.moves).toBe(moves);
+      store().closeLivesPrompt();
+      expect(store().screen).toBe('levels');
+    });
+
+    it('without lives a level does not open; once a life is back it opens', () => {
+      useProgressStore.setState({ lives: { count: 0, since: Date.now() } });
+      store().showLevels();
+      store().openLevel(1);
+      expect(store().screen).toBe('levels');
+      expect(store().livesPrompt).toBe(true);
+      useProgressStore.getState().addLife();
+      store().continueWithLives();
+      expect(store().screen).toBe('game');
+      expect(store().levelIndex).toBe(1);
+      expect(lives()).toBe(1);
+    });
+
+    it('a full refill costs coins, and only when lives are missing', () => {
+      useProgressStore.setState({ wallet: LIVES_REFILL_PRICE + 1 });
+      expect(useProgressStore.getState().buyLives()).toBe(false);
+      fall();
+      expect(useProgressStore.getState().buyLives()).toBe(true);
+      expect(useProgressStore.getState()).toMatchObject({ wallet: 1, lives: FULL_LIVES });
+      fall();
+      expect(useProgressStore.getState().buyLives()).toBe(false);
+    });
   });
 
   it('restart goes back to the start', () => {
@@ -240,6 +292,15 @@ describe('navigation between biomes', () => {
     return completed;
   };
 
+  it('"Play" opens the level map of the biome the player is climbing', () => {
+    useProgressStore.getState().reset();
+    useGameStore.getState().play();
+    expect(useGameStore.getState()).toMatchObject({ screen: 'levels', biomeIndex: 0 });
+    useProgressStore.setState({ completed: { ...completedUpTo(0, 10), ...completedUpTo(1, 4) } });
+    useGameStore.getState().play();
+    expect(useGameStore.getState()).toMatchObject({ screen: 'levels', biomeIndex: 1 });
+  });
+
   it('showBiome opens the level map of that biome', () => {
     useGameStore.getState().showBiome(3);
     expect(useGameStore.getState().screen).toBe('levels');
@@ -275,11 +336,10 @@ describe('navigation between biomes', () => {
   it('"Next" leads to the world map when the following level is still closed', () => {
     // Level 4 is open only once three of the first ones are done; with none done it stays closed.
     expect(nextLevelAfterWin(at(0, 2), {})).toBeNull();
-    expect(nextLevelAfterWin(at(0, 2), {}, true)).toBe(at(0, 3));
   });
 
   it('"Next" after the last level of a biome leads to the world map', () => {
     expect(nextLevelAfterWin(at(0, 9), completedUpTo(0, 10))).toBeNull();
-    expect(nextLevelAfterWin(at(6, 9), completedUpTo(6, 10), true)).toBeNull();
+    expect(nextLevelAfterWin(at(6, 9), completedUpTo(6, 10))).toBeNull();
   });
 });

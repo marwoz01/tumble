@@ -7,6 +7,7 @@ import type { Direction } from '../game/types';
 import { GameCanvas } from '../scene/GameCanvas';
 import { directionForSwipe } from '../scene/swipeMapping';
 import { useGameStore } from '../store/gameStore';
+import { DifficultyBanner } from './DifficultyBanner';
 import { HUD_BOTTOM_HEIGHT, HUD_TOP_HEIGHT, Hud } from './Hud';
 import { UI } from './theme';
 import { WinOverlay } from './WinOverlay';
@@ -61,6 +62,7 @@ export function GameScreen() {
         </View>
       </GestureDetector>
       <Hud />
+      <DifficultyBanner />
       <WinOverlay />
     </View>
   );

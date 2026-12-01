@@ -38,9 +38,20 @@ export async function openApp(page: Page, query = '', options: { keepGift?: bool
   if (!query && !options.keepGift) await closeGift(page);
 }
 
-/** From the home screen to the world map. The play button pulses forever, so it is clicked without waiting for it to settle. */
-export async function openWorld(page: Page): Promise<void> {
+/**
+ * "Play" on the home screen: the level map of the biome the player is climbing.
+ * The play button pulses forever, so it is clicked without waiting for it to settle.
+ */
+export async function pressPlay(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Graj' }).click({ force: true });
+  await expect(page.getByText('Świat', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Wróć' })).toBeVisible();
+}
+
+/** From the home screen to the world map: "Play", then back from the level map. */
+export async function openWorld(page: Page): Promise<void> {
+  await pressPlay(page);
+  await page.getByRole('button', { name: 'Wróć' }).click();
   await expect(page.getByText('Świat', { exact: true })).toBeVisible();
 }
 

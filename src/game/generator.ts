@@ -40,6 +40,8 @@ export interface GeneratorOptions {
   readonly features?: GeneratorFeatures;
   /** Annealing steps (each one runs the solver once). */
   readonly iterations?: number;
+  /** Boards with fewer tiles score worse: for the bigger levels later in the game (default: no minimum). */
+  readonly minTiles?: number;
 }
 
 export interface GeneratedLevel {
@@ -92,7 +94,8 @@ class Generator {
   private seedGrid(): Grid {
     const { width, depth } = this.options;
     const grid: Grid = Array.from({ length: depth }, () => Array.from({ length: width }, () => '.'));
-    const rects = 3 + this.int(3);
+    // Bigger boards (minTiles) start from a bigger blob.
+    const rects = 3 + this.int(3) + Math.floor((this.options.minTiles ?? 0) / 14);
     for (let r = 0; r < rects; r++) {
       const w = 2 + this.int(4);
       const d = 2 + this.int(3);
@@ -220,6 +223,7 @@ class Generator {
     // More reachable states = more choices to get wrong (weak: big boards have many states anyway).
     score += 0.5 * Math.log2(reachableStates);
     score -= tiles * 0.1 + outline * 0.06 + unreachable * 1.2;
+    score -= Math.max(0, (this.options.minTiles ?? 0) - tiles) * 0.6;
     score += this.mechanicsBonus(rows, moves);
     return { score, minMoves: moves, reachable: reachableStates, missing };
   }

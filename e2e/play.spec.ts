@@ -17,14 +17,33 @@ test('arrow keys roll the block and count moves; a non-minimal win shows the cou
   await expect(page.getByText('★ Idealnie')).toHaveCount(0);
 });
 
-test('falling off the board starts the level over', async ({ page }) => {
+test('falling off the board costs a life and starts the level over', async ({ page }) => {
   await openApp(page, 'level=1');
   await waitForBoard(page);
+  await expect(page.getByTestId('lives')).toHaveAccessibleName('Życia: 5');
   await play(page, ['east', 'west']);
   expect(await movesShown(page)).toBe('2');
   await page.keyboard.press('ArrowLeft'); // lies down off the left edge
   await waitForIdle(page);
   await expect(page.getByTestId('moves')).toHaveText('0');
+  await expect(page.getByTestId('lives')).toHaveAccessibleName(/^Życia: 4, następne za (29|30):/);
+});
+
+test('after the last life the "out of lives" sheet offers waiting, an ad or coins', async ({ page }) => {
+  await openApp(page, 'level=1');
+  await waitForBoard(page);
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press('ArrowLeft');
+    await waitForIdle(page);
+  }
+  await expect(page.getByText('Brak żyć', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('next-life')).toHaveText(/^(29|30):\d\d$/);
+  await expect(page.getByRole('button', { name: /Uzupełnij życia/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Obejrzyj reklamę' }).click();
+  await expect(page.getByText('Brak żyć', { exact: true })).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByTestId('lives')).toHaveAccessibleName(/^Życia: 1,/);
+  await play(page, ['east']);
+  await expect(page.getByTestId('moves')).toHaveText('1');
 });
 
 test('the restart button resets the attempt', async ({ page }) => {

@@ -1,19 +1,41 @@
 import { solve } from '../src/game/solver';
 import { BIOME_SECTIONS, LEVELS } from '../src/levels';
-import { biomeButton, expect, levelButton, openApp, openMap, openWorld, play, seedProgress, test, waitForBoard } from './helpers';
+import {
+  biomeButton,
+  expect,
+  levelButton,
+  openApp,
+  openMap,
+  openWorld,
+  play,
+  pressPlay,
+  seedProgress,
+  test,
+  waitForBoard,
+} from './helpers';
 
 /** The levels of a biome (by index into BIOME_SECTIONS), first `count` of them. */
 function firstLevels(biome: number, count: number) {
   return (BIOME_SECTIONS[biome]?.levelIndices ?? []).slice(0, count).flatMap((index) => LEVELS[index] ?? []);
 }
 
-test('7 of 10 levels in the meadow open winter, whose map starts with its own levels', async ({ page }) => {
-  await seedProgress(page, firstLevels(0, 7));
+test('9 of 10 levels keep winter closed', async ({ page }) => {
+  await seedProgress(page, firstLevels(0, 9));
   await openApp(page);
   await openWorld(page);
+  await expect(biomeButton(page, 'Zima')).toBeDisabled();
+  await expect(page.getByText('Jeszcze 1 poziom: Łąka', { exact: true })).toBeVisible();
+});
+
+test('the whole meadow opens winter; "Play" leads there, and its map starts with its own levels', async ({ page }) => {
+  await seedProgress(page, firstLevels(0, 10));
+  await openApp(page);
+  await pressPlay(page);
+  await expect(levelButton(page, 11)).toBeVisible();
+  await page.getByRole('button', { name: 'Wróć' }).click();
   await expect(biomeButton(page, 'Zima')).toBeEnabled();
   await expect(biomeButton(page, 'Pustynia')).toBeDisabled();
-  await expect(page.getByText('Jeszcze 7 poziomów: Zima', { exact: true })).toBeVisible();
+  await expect(page.getByText('Jeszcze 10 poziomów: Zima', { exact: true })).toBeVisible();
 
   await biomeButton(page, 'Zima').click();
   await expect(page.getByText('Zima', { exact: true }).first()).toBeVisible();
@@ -43,12 +65,13 @@ test('"Next" after the last level of a biome leads to the world map', async ({ p
 test('biome skins are earned, not bought', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: 'Skórki' }).click();
+  await page.getByRole('tab', { name: 'Nagrody' }).click();
   await page.getByRole('button', { name: 'Szron' }).click();
   await expect(page.getByRole('button', { name: 'Ukończ: Zima' })).toBeDisabled();
 });
 
 test('a newly opened biome celebrates once, and not again after a reload', async ({ page }) => {
-  await seedProgress(page, firstLevels(0, 7), { seenBiomes: 1 });
+  await seedProgress(page, firstLevels(0, 10), { seenBiomes: 1 });
   await openApp(page);
   await openWorld(page);
   await expect(page.getByText('Nowy biom!', { exact: true })).toBeVisible();

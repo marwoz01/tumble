@@ -13,6 +13,7 @@ import { ErrorBoundary } from './src/ui/ErrorBoundary';
 import { GameScreen } from './src/ui/GameScreen';
 import { hapticFeedback } from './src/ui/haptics';
 import { HomeScreen } from './src/ui/HomeScreen';
+import { LivesSheet } from './src/ui/LivesSheet';
 import { LevelSelectScreen } from './src/ui/LevelSelectScreen';
 import { SkinsScreen } from './src/ui/SkinsScreen';
 import { UI } from './src/ui/theme';
@@ -25,10 +26,19 @@ applyWebDebugParams();
 
 export default function App() {
   const screen = useGameStore((s) => s.screen);
+  const livesPrompt = useGameStore((s) => s.livesPrompt);
 
-  // Android back button: one step back (level → biome → world → home); on the home screen it leaves the app.
+  // Android back button: closes the "out of lives" sheet, or one step back (level → biome → world → home);
+  // on the home screen it leaves the app.
   useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => useGameStore.getState().goBack());
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      const game = useGameStore.getState();
+      if (game.livesPrompt) {
+        game.closeLivesPrompt();
+        return true;
+      }
+      return game.goBack();
+    });
     return () => subscription.remove();
   }, []);
 
@@ -62,6 +72,7 @@ export default function App() {
           ) : (
             <HomeScreen />
           )}
+          {livesPrompt && <LivesSheet />}
         </ErrorBoundary>
         <StatusBar style="dark" />
       </SafeAreaProvider>

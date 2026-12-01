@@ -38,11 +38,11 @@ function Turntable({ skin }: { skin: Skin }) {
   );
 }
 
-/** A slowly turning block wearing `skin`, with its light and particles. */
-export function SkinPreview({ skin }: { skin: Skin }) {
+/** A slowly turning block wearing `skin`, with its light and particles, on `background`. */
+export function SkinPreview({ skin, background = COLORS.background }: { skin: Skin; background?: string }) {
   return (
     <Canvas style={styles.canvas} shadows camera={{ position: [3.4, 2.6, 3.4], fov: 38 }}>
-      <color attach="background" args={[COLORS.background]} />
+      <color attach="background" args={[background]} />
       <hemisphereLight args={[COLORS.skyLight, COLORS.groundLight, 1.4]} />
       <directionalLight position={[3, 7, 4]} intensity={2} castShadow />
       <Turntable skin={skin} />

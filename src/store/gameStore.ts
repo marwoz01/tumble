@@ -5,7 +5,8 @@ import { nextMove } from '../game/solver';
 import type { BlockState, Direction, GameState, StepOutcome } from '../game/types';
 import { BIOME_SECTIONS, LEVELS, biomeIndexOfLevel } from '../levels';
 import { feedback } from './feedback';
-import { isLevelOpen, useProgressStore, type LevelProgress } from './progressStore';
+import { livesAt } from './lives';
+import { furthestOpenBiome, isLevelOpen, useProgressStore, type LevelProgress } from './progressStore';
 import type { WinReward } from './rewards';
 
 /** One roll for the scene to animate. The logical state has already changed when it is queued. */
@@ -59,16 +60,12 @@ export function backTarget(screen: Screen): Screen | null {
  * The level "Next" opens after a win: the following level of the same biome, if it is open.
  * Null after the last level of a biome or when the next one is still closed: back to the biome map then.
  */
-export function nextLevelAfterWin(
-  levelIndex: number,
-  completed: Readonly<Record<string, LevelProgress>>,
-  unlockAll = false,
-): number | null {
+export function nextLevelAfterWin(levelIndex: number, completed: Readonly<Record<string, LevelProgress>>): number | null {
   const section = BIOME_SECTIONS[biomeIndexOfLevel(levelIndex)];
   const position = section?.levelIndices.indexOf(levelIndex) ?? -1;
   const next = position >= 0 ? section?.levelIndices[position + 1] : undefined;
   if (next === undefined) return null;
-  return unlockAll || isLevelOpen(next, completed) ? next : null;
+  return isLevelOpen(next, completed) ? next : null;
 }
 
 /** A hint on screen: the next good move, or the news that this attempt can no longer win. */
@@ -92,8 +89,19 @@ interface GameStoreState {
   readonly hint: Hint | null;
   /** What the last win paid (shown on the win card). */
   readonly lastReward: WinReward | null;
+  /** The "out of lives" sheet is up: after the last life fell off, or on opening a level with none left. */
+  readonly livesPrompt: boolean;
+  /** The level the player tried to open without lives; it opens once a life is back. */
+  readonly pendingLevel: number | null;
 
+  /** "Play" on the home screen: the level map of the biome the player is climbing. */
+  readonly play: () => void;
+  /** Opens a level, or the "out of lives" sheet when no life is left. */
   readonly openLevel: (index: number) => void;
+  /** Closes the "out of lives" sheet; in a level with no life left, back to the level map. */
+  readonly closeLivesPrompt: () => void;
+  /** A life is back (waited, ad, bought): closes the sheet and opens the level the player was going to. */
+  readonly continueWithLives: () => void;
   readonly showHome: () => void;
   readonly showBiomes: () => void;
   /** The level map of one biome. */
@@ -129,8 +137,16 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
   nextEventId: 1,
   hint: null,
   lastReward: null,
+  livesPrompt: false,
+  pendingLevel: null,
 
-  openLevel: (index) =>
+  play: () => get().showBiome(furthestOpenBiome(useProgressStore.getState().completed)),
+
+  openLevel: (index) => {
+    if (livesAt(useProgressStore.getState().lives, Date.now()).count <= 0) {
+      set({ livesPrompt: true, pendingLevel: index });
+      return;
+    }
     set((state) => ({
       screen: 'game',
       biomeIndex: biomeIndexOfLevel(index),
@@ -142,7 +158,22 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       winVisible: false,
       hint: null,
       lastReward: null,
-    })),
+      livesPrompt: false,
+      pendingLevel: null,
+    }));
+  },
+
+  closeLivesPrompt: () => {
+    const { screen } = get();
+    set({ livesPrompt: false, pendingLevel: null });
+    if (screen === 'game' && livesAt(useProgressStore.getState().lives, Date.now()).count <= 0) get().showLevels();
+  },
+
+  continueWithLives: () => {
+    const { pendingLevel } = get();
+    set({ livesPrompt: false, pendingLevel: null });
+    if (pendingLevel !== null) get().openLevel(pendingLevel);
+  },
 
   showHome: () => set({ screen: 'home', queue: [], winVisible: false, hint: null }),
   showBiomes: () => set({ screen: 'biomes', queue: [], winVisible: false, hint: null }),
@@ -172,7 +203,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
 
   move: (direction) => {
     const state = get();
-    if (state.queue.length >= MAX_PENDING_ROLLS) return;
+    if (state.queue.length >= MAX_PENDING_ROLLS || state.livesPrompt) return;
     const { session, outcome, step } = applyMove(state.session, direction);
     if (outcome === null || step === null) return;
     const event: RollEvent = {
@@ -185,6 +216,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       teleported: step.teleported,
       carried: step.carried,
     };
+    if (outcome === 'fell') useProgressStore.getState().loseLife();
     const lastReward =
       outcome === 'won' ? useProgressStore.getState().recordWin(session.level.id, session.moves, session.level.minMoves) : null;
     set({ session, queue: [...state.queue, event], nextEventId: state.nextEventId + 1, hint: null, lastReward });
@@ -210,8 +242,14 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
         set({ queue: rest });
         return;
       case 'fell':
-        // The fall has been shown: the level starts over.
-        set({ session: restart(state.session), queue: [], epoch: state.epoch + 1, hint: null });
+        // The fall has been shown: the level starts over, or, with no life left, the "out of lives" sheet comes up.
+        set({
+          session: restart(state.session),
+          queue: [],
+          epoch: state.epoch + 1,
+          hint: null,
+          livesPrompt: livesAt(useProgressStore.getState().lives, Date.now()).count <= 0,
+        });
         return;
       case 'won':
         feedback().win();

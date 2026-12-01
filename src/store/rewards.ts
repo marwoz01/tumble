@@ -25,11 +25,17 @@ export interface WinReward extends Reward {
   readonly biomeSkin: string | null;
 }
 
-/** What a win pays, given what the player had achieved on that level before. */
-export function winReward(previousBest: number | undefined, moves: number, minMoves: number): WinReward {
+/** Hard levels pay more for the first win and the first perfect one. */
+export const DIFFICULTY_COIN_MULTIPLIER = { normal: 1, hard: 2, superHard: 3 } as const;
+
+/**
+ * What a win pays, given what the player had achieved on that level before.
+ * `multiplier` (see DIFFICULTY_COIN_MULTIPLIER) applies to the first-win and perfect coins, not to replays.
+ */
+export function winReward(previousBest: number | undefined, moves: number, minMoves: number, multiplier = 1): WinReward {
   const firstWin = previousBest === undefined;
   const firstPerfect = moves <= minMoves && (previousBest === undefined || previousBest > minMoves);
-  const coins = (firstWin ? FIRST_WIN_COINS : REPLAY_COINS) + (firstPerfect ? PERFECT_BONUS_COINS : 0);
+  const coins = (firstWin ? FIRST_WIN_COINS * multiplier : REPLAY_COINS) + (firstPerfect ? PERFECT_BONUS_COINS * multiplier : 0);
   return { coins, hints: firstPerfect ? 1 : 0, firstWin, firstPerfect, biomeSkin: null };
 }
 

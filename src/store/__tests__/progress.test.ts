@@ -10,6 +10,7 @@ import {
   useProgressStore,
   type LevelProgress,
 } from '../progressStore';
+import { FULL_LIVES } from '../lives';
 import { BIOME_COMPLETE_COINS, FIRST_WIN_COINS, PERFECT_BONUS_COINS } from '../rewards';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -52,20 +53,21 @@ describe('unlocking', () => {
     expect(openPositions(0, done(...first(0, 4)))).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 
-  it('the next biome opens at 7 of 10, and its levels start over at three', () => {
-    expect(isBiomeUnlocked(1, done(...first(0, 6)))).toBe(false);
-    expect(levelsMissingToUnlock(1, done(...first(0, 6)))).toBe(1);
-    const seven = done(...first(0, 7));
-    expect(isBiomeUnlocked(1, seven)).toBe(true);
-    expect(levelsMissingToUnlock(1, seven)).toBe(0);
-    expect(openPositions(1, seven)).toEqual([0, 1, 2]);
-    expect(isBiomeUnlocked(2, seven)).toBe(false);
+  it('the next biome opens only once every level of the previous one is finished, its levels start over at three', () => {
+    expect(isBiomeUnlocked(1, done(...first(0, 9)))).toBe(false);
+    expect(levelsMissingToUnlock(1, done(...first(0, 9)))).toBe(1);
+    expect(levelsMissingToUnlock(1, done(...first(0, 7)))).toBe(3);
+    const all = done(...first(0, 10));
+    expect(isBiomeUnlocked(1, all)).toBe(true);
+    expect(levelsMissingToUnlock(1, all)).toBe(0);
+    expect(openPositions(1, all)).toEqual([0, 1, 2]);
+    expect(isBiomeUnlocked(2, all)).toBe(false);
   });
 
   it('counts levels finished out of order', () => {
     const skipping = done([0, 0], [0, 1], [0, 3], [0, 4], [0, 5], [0, 6], [0, 8]);
     expect(biomeProgress(0, skipping).completed).toBe(7);
-    expect(isBiomeUnlocked(1, skipping)).toBe(true);
+    expect(isBiomeUnlocked(1, skipping)).toBe(false);
     // Levels 3 and 8 (positions 2 and 7) are still unfinished, so everything up to the end is open.
     expect(openPositions(0, skipping)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
@@ -79,8 +81,9 @@ describe('unlocking', () => {
 
   it('the biome being climbed is the furthest open one', () => {
     expect(furthestOpenBiome({})).toBe(0);
-    expect(furthestOpenBiome(done(...first(0, 7)))).toBe(1);
-    expect(furthestOpenBiome(done(...first(0, 10), ...first(1, 7)))).toBe(2);
+    expect(furthestOpenBiome(done(...first(0, 9)))).toBe(0);
+    expect(furthestOpenBiome(done(...first(0, 10)))).toBe(1);
+    expect(furthestOpenBiome(done(...first(0, 10), ...first(1, 10)))).toBe(2);
   });
 
   it('knows no biome outside the list', () => {
@@ -102,7 +105,8 @@ describe('biome rewards', () => {
     const before = store().wallet;
     const reward = store().recordWin(last.id, last.minMoves, last.minMoves);
     expect(reward.biomeSkin).toBe('frost');
-    expect(reward.coins).toBe(FIRST_WIN_COINS + PERFECT_BONUS_COINS + BIOME_COMPLETE_COINS);
+    // The finale is super hard: its first perfect win pays three times as much, plus the biome bonus.
+    expect(reward.coins).toBe(3 * (FIRST_WIN_COINS + PERFECT_BONUS_COINS) + BIOME_COMPLETE_COINS);
     expect(store().wallet).toBe(before + reward.coins);
     expect(store().ownedSkins).toContain('frost');
     expect(store().recordWin(last.id, last.minMoves, last.minMoves).biomeSkin).toBeNull();
@@ -125,8 +129,9 @@ describe('biome rewards', () => {
   });
 
   it('a player from before biomes has seen every biome already open', () => {
-    const migrated = migrateProgress({ completed: done(...first(0, 10), ...first(1, 7)), wallet: 5 });
+    const migrated = migrateProgress({ completed: done(...first(0, 10), ...first(1, 10)), wallet: 5 });
     expect(migrated.seenBiomes).toBe(3);
+    expect(migrated.lives).toEqual(FULL_LIVES);
     expect(migrated.wallet).toBe(5);
     expect(migrateProgress(undefined).seenBiomes).toBe(1);
   });

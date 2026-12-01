@@ -36,6 +36,6 @@ test('the skin viewer turns the block, goes through the skins and returns to the
 
   // Back in the shop, the last skin viewed is the one previewed.
   await page.getByRole('button', { name: 'Wróć' }).click();
-  await expect(page.getByText('Skórki', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading').getByText('Skórki', { exact: true })).toBeVisible();
   await expect(page.getByTestId('preview-name')).toHaveText(last.name.pl);
 });

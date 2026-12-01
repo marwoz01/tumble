@@ -1,4 +1,4 @@
-import { DataTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
+import { DataTexture, LinearFilter, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
 
 import { createRandom } from '../game/random';
 
@@ -21,6 +21,10 @@ type Rgb = readonly [number, number, number];
 interface Painted {
   readonly color: Uint8Array;
   readonly emissive: Uint8Array | null;
+  /** Side of the square texture in pixels (SIZE unless the pattern needs finer detail). */
+  readonly size?: number;
+  /** Smooth (linear) filtering instead of crisp pixels. */
+  readonly smooth?: boolean;
 }
 
 /** Signed shortest offset on a wrapping axis. */
@@ -94,37 +98,103 @@ function paint(colorAt: (x: number, z: number) => Rgb, emissiveAt?: (x: number, 
   return { color, emissive };
 }
 
+/** Leopard print texture side: finer than the other patterns, so the rosettes keep clean, round edges up close. */
+const LEOPARD_SIZE = 256;
+
+/**
+ * Leopard print, like the real fur: rosettes spread evenly (a jittered grid, so no clumps and no bare patches),
+ * each a ring of three to five thick, curved dark blobs that taper into the gaps between them, around a
+ * deeper amber centre; small solid spots fill in between. Edges are anti-aliased, the fur has soft shading.
+ */
 function leopard(): Painted {
+  const N = LEOPARD_SIZE;
   const random = createRandom(7);
-  const FUR: Rgb = [222, 168, 72];
-  const FUR_LIGHT: Rgb = [240, 200, 120];
-  const INSIDE: Rgb = [196, 128, 44];
-  const SPOT: Rgb = [46, 30, 20];
-  const rosettes = Array.from({ length: 16 }, () => ({
-    x: random() * SIZE,
-    z: random() * SIZE,
-    radius: 8 + random() * 5,
-    lobes: 4 + Math.floor(random() * 3),
-    phase: random() * TAU,
-    squash: 0.75 + random() * 0.4,
-  }));
-  const spots = Array.from({ length: 22 }, () => ({ x: random() * SIZE, z: random() * SIZE, radius: 1.5 + random() * 2 }));
-  const shade = makeNoise(8, 4);
-  return paint((x, z) => {
-    let color = mix(FUR, FUR_LIGHT, shade(x, z) * 0.7);
-    for (const r of rosettes) {
-      const dx = wrap(x - r.x);
-      const dz = wrap(z - r.z);
-      const d = Math.hypot(dx, dz / r.squash);
-      if (d > r.radius + 4) continue;
-      const wave = Math.sin(Math.atan2(dz, dx) * r.lobes + r.phase);
-      const thickness = 1.6 + 1.6 * Math.max(0, wave);
-      if (wave > -0.45 && Math.abs(d - r.radius) < thickness) color = SPOT;
-      else if (d < r.radius - thickness * 0.5) color = INSIDE;
-    }
-    for (const s of spots) if (Math.hypot(wrap(x - s.x), wrap(z - s.z)) < s.radius) color = SPOT;
-    return color;
+  const wrapN = (d: number) => d - N * Math.round(d / N);
+  const FUR_DARK: Rgb = [206, 146, 56];
+  const FUR: Rgb = [226, 172, 82];
+  const FUR_LIGHT: Rgb = [244, 208, 140];
+  const INSIDE: Rgb = [176, 104, 34];
+  const INK: Rgb = [40, 26, 18];
+  const INK_EDGE: Rgb = [74, 46, 24];
+
+  const GRID = 5;
+  const cell = N / GRID;
+  const rosettes = Array.from({ length: GRID * GRID }, (_, i) => {
+    const row = Math.floor(i / GRID);
+    // Every other row shifted half a cell: a staggered, natural-looking spread.
+    const x = ((i % GRID) + 0.5 + (row % 2) * 0.5 + (random() - 0.5) * 0.45) * cell;
+    const z = (row + 0.5 + (random() - 0.5) * 0.45) * cell;
+    return {
+      x,
+      z,
+      radius: cell * (0.3 + random() * 0.07),
+      thickness: cell * (0.062 + random() * 0.025),
+      blobs: 4 + Math.floor(random() * 2),
+      phase: random() * TAU,
+      turn: random() * TAU,
+      squash: 0.78 + random() * 0.3,
+      wobble: [random() * TAU, random() * TAU] as const,
+    };
   });
+  // Small spots in the gaps between rosettes (between grid rows and columns), never on one.
+  const spots = Array.from({ length: GRID * GRID * 2 }, (_, i) => {
+    const k = Math.floor(i / 2);
+    const row = Math.floor(k / GRID);
+    return {
+      x: ((k % GRID) + (i % 2 === 0 ? 0 : 0.5) + (random() - 0.5) * 0.35) * cell,
+      z: (row + (i % 2 === 0 ? 0.05 : 0.55) + (random() - 0.5) * 0.3) * cell,
+      radius: cell * (0.025 + random() * 0.035),
+      squash: 0.7 + random() * 0.5,
+    };
+  }).filter((p) => rosettes.every((r) => Math.hypot(wrapN(p.x - r.x), wrapN(p.z - r.z)) > r.radius * 1.3 + p.radius));
+  const shade = (() => {
+    const noise = makeNoise(8, 4);
+    const fine = makeNoise(9, 16);
+    // The noise lattice tiles every SIZE pixels; sample it at SIZE scale so the fur tiles with the texture.
+    return (x: number, z: number) => noise((x * SIZE) / N, (z * SIZE) / N) * 0.8 + fine((x * SIZE) / N, (z * SIZE) / N) * 0.2;
+  })();
+
+  const color = new Uint8Array(N * N * 4);
+  for (let z = 0; z < N; z++) {
+    for (let x = 0; x < N; x++) {
+      const s = shade(x, z);
+      let c: Rgb = s < 0.5 ? mix(FUR_DARK, FUR, s * 2) : mix(FUR, FUR_LIGHT, (s - 0.5) * 1.4);
+      for (const r of rosettes) {
+        const dx = wrapN(x - r.x);
+        const dz = wrapN(z - r.z);
+        if (Math.abs(dx) > r.radius * 1.8 || Math.abs(dz) > r.radius * 1.8) continue;
+        // Rotate and squash the rosette, then bend its outline a little so no two are the same.
+        const cos = Math.cos(r.turn);
+        const sin = Math.sin(r.turn);
+        const u = dx * cos - dz * sin;
+        const v = (dx * sin + dz * cos) / r.squash;
+        const d = Math.hypot(u, v);
+        const angle = Math.atan2(v, u);
+        const ring = r.radius * (1 + 0.12 * Math.sin(2 * angle + r.wobble[0]) + 0.07 * Math.sin(3 * angle + r.wobble[1]));
+        // Blobs around the ring: thick in the middle of each, tapering to nothing in the gaps.
+        const lobe = Math.sin(angle * r.blobs + r.phase) * 0.75 + Math.sin(angle * (r.blobs + 2) + r.phase * 2) * 0.25;
+        const half = r.thickness * clamp01((lobe + 0.5) * 1.4);
+        const inner = ring - half;
+        // Centre: a deeper amber, fading in over a pixel.
+        const inside = clamp01(inner - d + 0.5);
+        if (inside > 0) c = mix(c, INSIDE, inside * 0.85);
+        const ink = half > 0.2 ? clamp01(half - Math.abs(d - ring) + 0.5) : 0;
+        if (ink > 0) c = mix(c, mix(INK_EDGE, INK, clamp01((half - Math.abs(d - ring)) / 2)), ink);
+      }
+      for (const p of spots) {
+        const dx = wrapN(x - p.x);
+        const dz = wrapN(z - p.z) / p.squash;
+        const ink = clamp01(p.radius - Math.hypot(dx, dz) + 0.5);
+        if (ink > 0) c = mix(c, INK, ink);
+      }
+      const i = (z * N + x) * 4;
+      color[i] = c[0];
+      color[i + 1] = c[1];
+      color[i + 2] = c[2];
+      color[i + 3] = 255;
+    }
+  }
+  return { color, emissive: null, size: N, smooth: true };
 }
 
 function zebra(): Painted {
@@ -423,9 +493,14 @@ const PAINTERS: Readonly<Record<PatternId, () => Painted>> = {
 };
 const painted = new Map<PatternId, Painted>();
 
-function texture(pixels: Uint8Array, repeatX: number, repeatY: number, srgb: boolean): Texture {
-  const result = new DataTexture(pixels, SIZE, SIZE);
+function texture(pixels: Uint8Array, painted: Painted, repeatX: number, repeatY: number, srgb: boolean): Texture {
+  const size = painted.size ?? SIZE;
+  const result = new DataTexture(pixels, size, size);
   if (srgb) result.colorSpace = SRGBColorSpace;
+  if (painted.smooth) {
+    result.magFilter = LinearFilter;
+    result.minFilter = LinearFilter;
+  }
   result.wrapS = RepeatWrapping;
   result.wrapT = RepeatWrapping;
   result.repeat.set(repeatX, repeatY);
@@ -446,7 +521,7 @@ export function patternTextures(pattern: PatternId, repeatX: number, repeatY: nu
     painted.set(pattern, pixels);
   }
   return {
-    map: texture(pixels.color, repeatX, repeatY, true),
-    emissiveMap: pixels.emissive ? texture(pixels.emissive, repeatX, repeatY, true) : null,
+    map: texture(pixels.color, pixels, repeatX, repeatY, true),
+    emissiveMap: pixels.emissive ? texture(pixels.emissive, pixels, repeatX, repeatY, true) : null,
   };
 }

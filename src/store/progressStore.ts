@@ -3,11 +3,12 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { Level } from '../game/types';
-import { BIOME_SECTIONS, LEVELS, biomeIndexOfLevel, levelIndexById } from '../levels';
+import { BIOME_SECTIONS, LEVELS, biomeIndexOfLevel, difficultyOfLevel, levelIndexById } from '../levels';
 import { BIOMES, LEVELS_TO_UNLOCK_NEXT_BIOME, MAX_OPEN_UNFINISHED } from '../levels/biomes';
 import { skinById, skinForBiome } from '../scene/skins';
 import {
   BIOME_COMPLETE_COINS,
+  DIFFICULTY_COIN_MULTIPLIER,
   HINT_PRICE,
   NO_GIFT_PROGRESS,
   claimGift,
@@ -16,6 +17,7 @@ import {
   type Reward,
   type WinReward,
 } from './rewards';
+import { FULL_LIVES, LIVES_REFILL_PRICE, gainLives, livesAt, loseLife, type Lives } from './lives';
 
 export interface LevelProgress {
   readonly bestMoves: number;
@@ -37,6 +39,8 @@ interface ProgressState {
   readonly gift: GiftProgress;
   /** How many biomes the player has seen open on the world map (newer ones get an unlock animation). */
   readonly seenBiomes: number;
+  /** Lives as last changed; read them through `livesAt(lives, Date.now())` (lost ones come back with time). */
+  readonly lives: Lives;
   /** Records a completed level and pays its reward. */
   readonly recordWin: (levelId: string, moves: number, minMoves: number) => WinReward;
   /** Takes one hint; false when none are left. */
@@ -51,6 +55,12 @@ interface ProgressState {
   readonly claimDailyGift: (today: number) => Reward | null;
   /** The world map showed the biomes open so far. */
   readonly markBiomesSeen: (count: number) => void;
+  /** Falling off costs a life. */
+  readonly loseLife: () => void;
+  /** One life for watching an ad. */
+  readonly addLife: () => void;
+  /** All lives back for wallet coins; false when the wallet is short or the lives are full. */
+  readonly buyLives: () => boolean;
   readonly reset: () => void;
 }
 
@@ -62,6 +72,7 @@ const INITIAL = {
   ownedSkins: [],
   gift: NO_GIFT_PROGRESS,
   seenBiomes: 1,
+  lives: FULL_LIVES,
 } as const;
 
 export const useProgressStore = create<ProgressState>()(
@@ -71,7 +82,9 @@ export const useProgressStore = create<ProgressState>()(
       recordWin: (levelId, moves, minMoves) => {
         const before = get().completed;
         const previous = before[levelId];
-        const base = winReward(previous?.bestMoves, moves, minMoves);
+        const index = levelIndexById(levelId);
+        const multiplier = index < 0 ? 1 : DIFFICULTY_COIN_MULTIPLIER[difficultyOfLevel(index)];
+        const base = winReward(previous?.bestMoves, moves, minMoves, multiplier);
         const bestMoves = previous ? Math.min(previous.bestMoves, moves) : moves;
         const completed = { ...before, [levelId]: { bestMoves } };
         const finished = finishedBiome(levelId, before, completed);
@@ -120,13 +133,22 @@ export const useProgressStore = create<ProgressState>()(
         return claimed.reward;
       },
       markBiomesSeen: (count) => set((state) => (count > state.seenBiomes ? { seenBiomes: count } : state)),
+      loseLife: () => set((state) => ({ lives: loseLife(state.lives, Date.now()) })),
+      addLife: () => set((state) => ({ lives: gainLives(state.lives, 1, Date.now()) })),
+      buyLives: () => {
+        const { wallet, lives } = get();
+        const now = Date.now();
+        if (wallet < LIVES_REFILL_PRICE || livesAt(lives, now).since === null) return false;
+        set({ wallet: wallet - LIVES_REFILL_PRICE, lives: FULL_LIVES });
+        return true;
+      },
       reset: () => set(INITIAL),
     }),
     {
       name: 'tumble-progress',
-      version: 5,
+      version: 6,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ completed, hints, wallet, skin, ownedSkins, gift, seenBiomes }) => ({
+      partialize: ({ completed, hints, wallet, skin, ownedSkins, gift, seenBiomes, lives }) => ({
         completed,
         hints,
         wallet,
@@ -134,9 +156,11 @@ export const useProgressStore = create<ProgressState>()(
         ownedSkins,
         gift,
         seenBiomes,
+        lives,
       }),
       // v1: completed; v2: + hints, skin; v3: + secrets; v4: wallet, owned skins (secrets included), daily gift;
-      // v5: biomes seen open (a migrated player has seen every biome already open: no animation for them).
+      // v5: biomes seen open (a migrated player has seen every biome already open: no animation for them);
+      // v6: lives (a migrated player starts with all of them).
       migrate: (persisted) => migrateProgress(persisted),
     },
   ),
@@ -164,7 +188,7 @@ export function biomeProgress(
   };
 }
 
-/** The first biome is always open; every other one opens once enough levels of the previous one are completed. */
+/** The first biome is always open; every other one opens once every level of the previous one is completed. */
 export function isBiomeUnlocked(biomeIndex: number, completed: Readonly<Record<string, LevelProgress>>): boolean {
   if (biomeIndex === 0) return true;
   if (biomeIndex < 0 || biomeIndex >= BIOME_SECTIONS.length) return false;

@@ -5,7 +5,7 @@
  *   npm run generate -- --moves 10-16 --crumbles 4 --coins 2 --seed 7
  *   npm run generate -- --moves 12-18 --rhythm 4 --bridges 3
  *
- * Options: --count N, --seed N, --size WxD, --moves MIN-MAX, --iterations N,
+ * Options: --count N, --seed N, --size WxD, --moves MIN-MAX, --iterations N, --min-tiles N,
  *          --crumbles N, --coins N, --teleport, --rhythm N, --bridges N, --platforms N
  */
 import { generateLevel, type GeneratorFeatures } from '../src/game/generator';
@@ -42,7 +42,15 @@ const firstSeed = number('seed', 1);
 
 for (let i = 0; i < count; i++) {
   const seed = firstSeed + i;
-  const level = generateLevel({ seed, width, depth, moves: [low, high], features, iterations: number('iterations', 2500) });
+  const level = generateLevel({
+    seed,
+    width,
+    depth,
+    moves: [low, high],
+    features,
+    iterations: number('iterations', 2500),
+    minTiles: number('min-tiles', 0),
+  });
   if (!level) {
     console.log(`// seed ${seed}: nothing found in range ${low}-${high}`);
     continue;

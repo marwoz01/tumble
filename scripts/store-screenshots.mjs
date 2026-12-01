@@ -34,12 +34,12 @@ const LANGUAGES = [
 ];
 
 /**
- * The player is in the volcano: the first four biomes done, the lagoon at 7 of 10.
- * Levels are 1-based, as in `?level=`: lava stones and crumbles in the volcano, a raft level won in the lagoon.
+ * The player is in the volcano: the first five biomes done, the volcano at 4 of 10.
+ * Levels are 1-based, as in `?level=`: lava stones and crumbles in the volcano, a volcano level won.
  */
-const COMPLETED = 47;
+const COMPLETED = 54;
 const PLAY_LEVEL = 57;
-const WIN_LEVEL = 48;
+const WIN_LEVEL = 55;
 /** The biome whose level map is shown (index into BIOMES): the volcano. */
 const MAP_BIOME = 5;
 

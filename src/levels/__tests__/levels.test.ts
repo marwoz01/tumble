@@ -1,7 +1,7 @@
 import { parseLevel, type LevelSource } from '../../game/parser';
 import { initialState, step } from '../../game/rules';
 import { analyze } from '../../game/solver';
-import { BIOMES, ROLE_PATTERN, type Biome, type LevelRole } from '../biomes';
+import { BIOMES, ROLE_PATTERN, levelDifficulty, type Biome, type LevelRole } from '../biomes';
 import { BIOME_SECTIONS, LEVELS, LEVEL_SOURCES, biomeIndexOfLevel } from '../index';
 import { BOARDS } from '../levels';
 import { mechanicsOf, type Mechanic } from '../mechanics';
@@ -145,6 +145,37 @@ describe('biomes', () => {
         if (previous && previous.role === role) {
           expect([source.id, source.minMoves >= previous.source.minMoves]).toEqual([source.id, true]);
         }
+      });
+    });
+  });
+});
+
+describe('the climb', () => {
+  const tiles = (id: string) => board(id).rows.join('').replace(/\./g, '').length;
+  const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+
+  it('boards grow: the last four levels of each biome are bigger on average than those of the biome before', () => {
+    const late = BIOMES.map((biome) => mean(biome.levelIds.slice(-4).map(tiles)));
+    late.forEach((size, i) => {
+      const previous = late[i - 1];
+      if (previous !== undefined) expect([BIOMES[i]?.id, size > previous]).toEqual([BIOMES[i]?.id, true]);
+    });
+  });
+
+  it('every biome has hard levels and a super hard finale (the first biome: only a hard finale)', () => {
+    BIOMES.forEach((biome, b) => {
+      const marks = biome.levelIds.map((_, position) => levelDifficulty(b, position));
+      expect(marks.at(-1)).toBe(b === 0 ? 'hard' : 'superHard');
+      if (b > 0) expect(marks.filter((mark) => mark === 'hard').length).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it('a hard or super hard level is a step up from the level before it', () => {
+    BIOMES.forEach((biome, b) => {
+      biome.levelIds.forEach((id, position) => {
+        const before = biome.levelIds[position - 1];
+        if (levelDifficulty(b, position) === 'normal' || before === undefined) return;
+        expect([id, board(id).minMoves > board(before).minMoves]).toEqual([id, true]);
       });
     });
   });

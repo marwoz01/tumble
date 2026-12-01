@@ -19,7 +19,7 @@ test('the secret code unlocks the leopard skin', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Panterka' })).toHaveCount(0);
   // Five quick taps, as a player would: plain mouse clicks, without the per-click checks of locator.click(),
   // which on a busy machine can stretch five taps past the 2.5 s the secret allows.
-  const title = await page.getByText('Skórki', { exact: true }).boundingBox();
+  const title = await page.getByRole('heading').getByText('Skórki', { exact: true }).boundingBox();
   if (!title) throw new Error('no title');
   for (let i = 0; i < 5; i++) await page.mouse.click(title.x + title.width / 2, title.y + title.height / 2);
   const field = page.getByLabel('Szyfr');

@@ -20,12 +20,12 @@ import {
 import { islandPlace } from './biomeArt';
 import { BIOME_LOOKS, type BiomeLook } from './biomeLook';
 import { Button } from './Button';
-import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { Appear, ClimbingScroll, FloatingIsland } from './mapParts';
 import { sc, scaledStyles } from './scale';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
+import { LivesPill } from './Lives';
 
 /** Vertical distance between biomes on the path, and its zigzag (fractions of the width). */
 const ROW = 190;
@@ -158,14 +158,14 @@ export function BiomeMapScreen() {
 
   const count = BIOME_SECTIONS.length;
   const width = Math.min(window.width, sc(440));
-  const unlocked = BIOME_SECTIONS.map((_, index) => UNLOCK_ALL_LEVELS || isBiomeUnlocked(index, completed));
-  const current = UNLOCK_ALL_LEVELS ? count - 1 : furthestOpenBiome(completed);
+  const unlocked = BIOME_SECTIONS.map((_, index) => isBiomeUnlocked(index, completed));
+  const current = furthestOpenBiome(completed);
   const pathHeight = PATH_TOP + count * ROW + PATH_BOTTOM;
   const open = openBiomeCount(completed);
 
   // Once the celebration of newly opened biomes has played, remember them as seen.
   useEffect(() => {
-    if (UNLOCK_ALL_LEVELS || open <= seenBiomes) return;
+    if (open <= seenBiomes) return;
     const timer = setTimeout(() => markBiomesSeen(open), UNLOCK_MS);
     return () => clearTimeout(timer);
   }, [open, seenBiomes, markBiomesSeen]);
@@ -181,7 +181,10 @@ export function BiomeMapScreen() {
           <Text style={styles.title}>{STRINGS.world}</Text>
           <Text style={styles.stars}>{STRINGS.stars(countStars(LEVELS, completed))}</Text>
         </View>
-        <WalletPill amount={wallet} />
+        <View style={styles.counters}>
+          <LivesPill compact />
+          <WalletPill amount={wallet} />
+        </View>
       </View>
 
       <ClimbingScroll height={sc(pathHeight)} focus={focus} bottomInset={insets.bottom}>
@@ -213,7 +216,7 @@ export function BiomeMapScreen() {
                   ))}
                 <View style={[styles.slot, { left: x - sc(ISLAND / 2), top: y }]}>
                   <Appear delay={row * 110}>
-                    <Unlocking active={!UNLOCK_ALL_LEVELS && !locked && row >= seenBiomes} color={look.accent}>
+                    <Unlocking active={!locked && row >= seenBiomes} color={look.accent}>
                       <BiomeTile
                         biome={section.id}
                         look={look}
@@ -247,6 +250,7 @@ const styles = scaledStyles({
     zIndex: 2,
   },
   titleBox: { flex: 1, alignItems: 'center' },
+  counters: { alignItems: 'flex-end', gap: 6 },
   title: { fontSize: 22, fontWeight: '900', color: UI.ink },
   stars: { fontSize: 14, fontWeight: '800', color: UI.coin },
   path: { position: 'relative', alignSelf: 'center' },

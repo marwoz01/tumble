@@ -2,16 +2,19 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { difficultyOfLevel } from '../levels';
 import { selectShownState, useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
 import { HINT_PRICE } from '../store/rewards';
 import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
+import { DIFFICULTY_LOOKS } from './difficultyLook';
+import { LivesPill } from './Lives';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 
 /** Heights the HUD covers, so the camera can fit the board between them. */
-export const HUD_TOP_HEIGHT = sc(64);
+export const HUD_TOP_HEIGHT = sc(74);
 export const HUD_BOTTOM_HEIGHT = sc(76);
 
 function countBits(bits: number): number {
@@ -49,13 +52,25 @@ export function Hud() {
   const stuck = hint?.kind === 'stuck';
   const totalCoins = session.level.coins.length;
   const collectedCoins = countBits(shownCoins);
+  const difficulty = difficultyOfLevel(levelIndex);
+  const look = DIFFICULTY_LOOKS[difficulty];
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + sc(8) }]}>
-        <Button label={STRINGS.levels} onPress={showLevels} />
+        <View style={styles.left}>
+          <Button label={STRINGS.levels} onPress={showLevels} />
+          <LivesPill compact timer={false} />
+        </View>
         <View style={styles.title}>
           <Text style={styles.levelNumber}>{STRINGS.level(levelIndex + 1)}</Text>
+          {look && (
+            <View style={[styles.tag, { backgroundColor: look.face, borderColor: look.edge }]}>
+              <Text style={styles.tagText} numberOfLines={1} adjustsFontSizeToFit>
+                {look.icon} {STRINGS.difficulty[difficulty]}
+              </Text>
+            </View>
+          )}
           {totalCoins > 0 && (
             <Pop value={collectedCoins}>
               <Text style={[styles.coins, collectedCoins === totalCoins && styles.coinsDone]}>
@@ -99,7 +114,10 @@ const styles = scaledStyles({
     paddingHorizontal: 16,
     gap: 12,
   },
+  left: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1, alignItems: 'center' },
+  tag: { marginTop: 2, maxWidth: '100%', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, borderWidth: 1.5 },
+  tagText: { fontSize: 11, fontWeight: '900', color: '#ffffff' },
   levelNumber: { fontSize: 18, fontWeight: '700', color: UI.ink },
   coins: { fontSize: 15, fontWeight: '700', color: UI.coin, marginTop: 2 },
   coinsDone: { color: UI.success },

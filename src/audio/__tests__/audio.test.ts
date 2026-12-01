@@ -64,7 +64,7 @@ describe('mechanic sounds', () => {
 describe('music choice', () => {
   const firstOf = (biome: number) => BIOME_SECTIONS[biome]?.levelIndices[0] ?? 0;
   const meadowDone: Record<string, LevelProgress> = Object.fromEntries(
-    (BIOME_SECTIONS[0]?.levelIndices ?? []).slice(0, 7).flatMap((i) => {
+    (BIOME_SECTIONS[0]?.levelIndices ?? []).flatMap((i) => {
       const level = LEVELS[i];
       return level ? [[level.id, { bestMoves: level.minMoves }]] : [];
     }),

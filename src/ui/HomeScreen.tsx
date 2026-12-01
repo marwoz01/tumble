@@ -10,6 +10,7 @@ import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { ChunkyButton } from './ChunkyButton';
 import { DailyGift } from './DailyGift';
+import { LivesPill } from './Lives';
 import { SettingsSheet } from './SettingsSheet';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -22,7 +23,7 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const wallet = useProgressStore((s) => s.wallet);
   const gift = useProgressStore((s) => s.gift);
-  const showBiomes = useGameStore((s) => s.showBiomes);
+  const play = useGameStore((s) => s.play);
   const showSkins = useGameStore((s) => s.showSkins);
   const giftReady = giftStatus(gift, dayNumber(new Date())).available;
   const [giftOpen, setGiftOpen] = useState(() => giftReady && !giftOfferedThisRun);
@@ -50,7 +51,10 @@ export function HomeScreen() {
       <HomeScene />
 
       <View style={[styles.topBar, { paddingTop: insets.top + sc(10) }]} pointerEvents="box-none">
-        <Button label="⚙️" accessibilityLabel={STRINGS.settings} onPress={() => setSettingsOpen(true)} />
+        <View style={styles.topLeft}>
+          <Button label="⚙️" accessibilityLabel={STRINGS.settings} onPress={() => setSettingsOpen(true)} />
+          <LivesPill />
+        </View>
         <WalletPill amount={wallet} />
       </View>
 
@@ -74,7 +78,7 @@ export function HomeScreen() {
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + sc(28) }]} pointerEvents="box-none">
         <Animated.View style={{ transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }}>
-          <ChunkyButton label={`▶  ${STRINGS.play}`} accessibilityLabel={STRINGS.play} onPress={showBiomes} />
+          <ChunkyButton label={`▶  ${STRINGS.play}`} accessibilityLabel={STRINGS.play} onPress={play} />
         </Animated.View>
         <View style={styles.row}>
           <ChunkyButton
@@ -115,6 +119,7 @@ const styles = scaledStyles({
     alignItems: 'center',
     paddingHorizontal: 16,
   },
+  topLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   titleBox: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   title: { fontSize: 64, fontWeight: '900', color: UI.accent, letterSpacing: 1 },
   titleShadow: {

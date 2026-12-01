@@ -31,9 +31,16 @@ A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameSto
 - `src/levels/` — bundled boards as ASCII (`levels.ts`, by id) and the 7 biomes (`biomes.ts`): each biome lists its 10 level ids,
   introduces one mechanic and follows the role pattern intro, intro, solo, solo, breather, breather, combo ×3, finale.
   Tests enforce the roles (`mechanicsOf` reads a board's mechanics) and that `minMoves` equals the solver's result.
-  Boards no biome uses stay in `levels.ts` as spares. A biome opens at 7 of 10 in the previous one; at most 3 unfinished
-  levels are open at a time (`isBiomeUnlocked`, `isLevelOpen` in `src/store/progressStore.ts`).
-- `npm run generate -- --moves 14-20 --teleport` — level generator (`src/game/generator.ts`, run by `scripts/generate-levels.ts` through Node type stripping); prints candidates to pick by hand.
+  Boards no biome uses stay in `levels.ts` as spares. A biome opens only when every level of the previous one is finished;
+  at most 3 unfinished levels are open at a time (`isBiomeUnlocked`, `isLevelOpen` in `src/store/progressStore.ts`).
+  "Play" on the home screen opens the level map of the biome being climbed (`play` in `gameStore`).
+  Boards grow: the last four levels of each biome are bigger on average than the previous biome's (tested).
+  Difficulty marks (`levelDifficulty` in `biomes.ts`): positions 4 and 8 are hard, the finale super hard (meadow: only a
+  hard finale); hard levels need more moves than the level before, pay ×2/×3 coins and show a warning banner.
+- Lives (`src/store/lives.ts`, pure): 5, a fall costs one, one comes back every 30 min; with none left the "out of lives"
+  sheet (`LivesSheet`) offers the countdown, a rewarded ad (a placeholder countdown until an ad network is connected)
+  or a full refill for coins.
+- `npm run generate -- --moves 14-20 --teleport` — level generator (`src/game/generator.ts`, run by `scripts/generate-levels.ts` through Node type stripping); prints candidates to pick by hand. `--min-tiles N` asks for bigger boards.
 - `src/scene/` — React Three Fiber scene. Import R3F only through `src/scene/r3f.ts` (native) / `r3f.web.ts` (web preview).
   Colours come from the biome theme (`useBiomeTheme()`, `src/scene/biomeThemes.ts`), provided inside each Canvas; never import
   `COLORS` in a scene component. Decorations and weather per biome: `scenery.ts`, `decorationLayout.ts` (stays off the board,

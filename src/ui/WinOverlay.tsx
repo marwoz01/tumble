@@ -6,7 +6,6 @@ import { playSound } from '../audio/audio';
 import { feedback } from '../store/feedback';
 import { nextLevelAfterWin, useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
-import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { STRINGS } from './strings';
@@ -14,6 +13,9 @@ import { UI } from './theme';
 import { CoinIcon, WalletPill } from './Wallet';
 import { localize } from '../i18n/language';
 import { skinById } from '../scene/skins';
+import { difficultyOfLevel } from '../levels';
+import { DIFFICULTY_COIN_MULTIPLIER } from '../store/rewards';
+import { DIFFICULTY_LOOKS } from './difficultyLook';
 
 /** Let the confetti fly for a moment before the card covers the board. */
 const CARD_DELAY_MS = 550;
@@ -22,7 +24,7 @@ const COINS_DELAY_MS = CARD_DELAY_MS + 700;
 const COIN_FLIGHT_MS = 650;
 const COIN_STAGGER_MS = 70;
 const COIN_SIZE = sc(26);
-const PILL_HEIGHT = sc(34);
+const PILL_HEIGHT = sc(38);
 
 interface FlyingCoin {
   readonly progress: Animated.Value;
@@ -138,8 +140,11 @@ export function WinOverlay() {
   }, [visible, backdrop, card, title, badge, payout, actions]);
 
   if (!visible) return null;
-  const next = nextLevelAfterWin(levelIndex, completed, UNLOCK_ALL_LEVELS);
+  const next = nextLevelAfterWin(levelIndex, completed);
   const perfect = moves <= minMoves;
+  const difficulty = difficultyOfLevel(levelIndex);
+  const hardLook = DIFFICULTY_LOOKS[difficulty];
+  const boosted = hardLook !== null && reward !== null && (reward.firstWin || reward.firstPerfect);
   // Flight path: from the middle of the card to the wallet in the top-right corner.
   const startX = window.width / 2 - COIN_SIZE / 2;
   const startY = window.height / 2 + sc(20);
@@ -200,6 +205,11 @@ export function WinOverlay() {
                   <CoinIcon size={sc(30)} />
                   <Text style={styles.payoutCoins}>+{reward.coins}</Text>
                 </View>
+              )}
+              {boosted && hardLook && (
+                <Text style={[styles.multiplier, { backgroundColor: hardLook.face, borderColor: hardLook.edge }]}>
+                  {hardLook.icon} {STRINGS.rewardMultiplier(DIFFICULTY_COIN_MULTIPLIER[difficulty])}
+                </Text>
               )}
               {reward.hints > 0 && <Text style={styles.earned}>{STRINGS.hintEarned}</Text>}
               {reward.biomeSkin && (
@@ -305,6 +315,16 @@ const styles = scaledStyles({
   payout: { alignItems: 'center', gap: 4 },
   payoutRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   payoutCoins: { fontSize: 28, fontWeight: '900', color: UI.coin },
+  multiplier: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#ffffff',
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 10,
+    borderWidth: 2,
+    overflow: 'hidden',
+  },
   earned: { fontSize: 14, fontWeight: '700', color: UI.success, textAlign: 'center' },
   skinEarned: { fontSize: 16, fontWeight: '900', color: UI.accent, textAlign: 'center', marginTop: 4 },
   actions: { flexDirection: 'row', gap: 12, marginTop: 8 },

@@ -1,7 +1,7 @@
 import { parseLevelOrThrow, type LevelSource } from '../game/parser';
 import type { Level } from '../game/types';
 import type { Localized } from '../i18n/language';
-import { BIOMES, type BiomeId } from './biomes';
+import { BIOMES, levelDifficulty, type BiomeId, type LevelDifficulty } from './biomes';
 import { BOARDS } from './levels';
 
 function board(id: string): LevelSource {
@@ -38,4 +38,11 @@ export function biomeIndexOfLevel(levelIndex: number): number {
 
 export function levelIndexById(id: string): number {
   return LEVELS.findIndex((level) => level.id === id);
+}
+
+/** How hard a level (index into LEVELS) is announced to be. */
+export function difficultyOfLevel(levelIndex: number): LevelDifficulty {
+  const biome = biomeIndexOfLevel(levelIndex);
+  const position = BIOME_SECTIONS[biome]?.levelIndices.indexOf(levelIndex) ?? -1;
+  return levelDifficulty(biome, position);
 }

@@ -3,18 +3,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
 import { localize } from '../i18n/language';
-import { BIOME_SECTIONS, LEVELS } from '../levels';
+import { BIOME_SECTIONS, LEVELS, difficultyOfLevel } from '../levels';
+import type { LevelDifficulty } from '../levels/biomes';
 import { useGameStore } from '../store/gameStore';
 import { biomeProgress, isLevelOpen, useProgressStore } from '../store/progressStore';
 import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
-import { UNLOCK_ALL_LEVELS } from './devFlags';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
+import { LivesPill } from './Lives';
 import { Appear, Avatar, ClimbingScroll, FloatingIsland, floatingIslandHeight } from './mapParts';
 import { BIOME_ART, propPlace } from './biomeArt';
 import { BIOME_LOOKS } from './biomeLook';
+import { DIFFICULTY_LOOKS } from './difficultyLook';
 
 /** Vertical distance between levels on the path, and the path's sideways zigzag (fractions of the width). */
 const ROW = 96;
@@ -56,9 +58,22 @@ const NODE_COLORS: Readonly<Record<NodeState, { face: string; edge: string; ink:
   locked: { face: '#ddd3c3', edge: '#bdb09b', ink: '#a39684' },
 };
 
-function LevelNode({ index, state, onPress }: { index: number; state: NodeState; onPress: () => void }) {
-  const colors = NODE_COLORS[state];
+function LevelNode({
+  index,
+  state,
+  difficulty,
+  onPress,
+}: {
+  index: number;
+  state: NodeState;
+  difficulty: LevelDifficulty;
+  onPress: () => void;
+}) {
+  const look = DIFFICULTY_LOOKS[difficulty];
   const locked = state === 'locked';
+  // Hard levels keep their colour until they are beaten (faded while locked); then they show done or perfect.
+  const finished = state === 'done' || state === 'perfect';
+  const colors = look && !finished ? { face: look.face, edge: look.edge, ink: '#ffffff' } : NODE_COLORS[state];
   return (
     <Pressable
       accessibilityRole="button"
@@ -71,7 +86,7 @@ function LevelNode({ index, state, onPress }: { index: number; state: NodeState;
       }}
     >
       {({ pressed }) => (
-        <View style={styles.node}>
+        <View style={[styles.node, look && locked && styles.lockedHard]}>
           <View style={[styles.tile, styles.tileEdge, { backgroundColor: colors.edge }]} />
           <View
             style={[styles.tile, { backgroundColor: colors.face, transform: [{ translateY: pressed ? sc(DEPTH - 2) : 0 }] }]}
@@ -82,6 +97,15 @@ function LevelNode({ index, state, onPress }: { index: number; state: NodeState;
           {(state === 'perfect' || state === 'done') && (
             <View style={[styles.mark, state === 'perfect' ? styles.markPerfect : styles.markDone]}>
               <Text style={styles.markText}>{state === 'perfect' ? '★' : '✓'}</Text>
+            </View>
+          )}
+          {look && (
+            <View style={styles.difficultyRow} pointerEvents="none">
+              <View style={[styles.difficulty, { backgroundColor: look.face, borderColor: look.edge }]}>
+                <Text style={styles.difficultyText} numberOfLines={1}>
+                  {look.icon} {STRINGS.difficulty[difficulty]}
+                </Text>
+              </View>
             </View>
           )}
           {state === 'current' && <Avatar width={TILE} />}
@@ -123,7 +147,7 @@ export function LevelSelectScreen() {
     const done = level ? completed[level.id] : undefined;
     if (level && done) return done.bestMoves <= level.minMoves ? 'perfect' : 'done';
     if (index === current) return 'current';
-    return UNLOCK_ALL_LEVELS || isLevelOpen(index, completed) ? 'open' : 'locked';
+    return isLevelOpen(index, completed) ? 'open' : 'locked';
   };
 
   // The map opens at the level the player is on, measured from the bottom where the climb starts.
@@ -138,7 +162,10 @@ export function LevelSelectScreen() {
           <Text style={styles.title}>{localize(section.name)}</Text>
           <Text style={styles.stars}>{STRINGS.stars(progress.stars)}</Text>
         </View>
-        <WalletPill amount={wallet} />
+        <View style={styles.counters}>
+          <LivesPill compact />
+          <WalletPill amount={wallet} />
+        </View>
       </View>
 
       <ClimbingScroll height={sc(CONTENT_TOP + sectionHeight(count))} focus={focus} bottomInset={insets.bottom}>
@@ -181,7 +208,12 @@ export function LevelSelectScreen() {
                     ))}
                   <View style={[styles.nodeSlot, { left: x - sc(TILE / 2), top: y }]}>
                     <Appear delay={row * 45}>
-                      <LevelNode index={index} state={stateOf(index)} onPress={() => openLevel(index)} />
+                      <LevelNode
+                        index={index}
+                        state={stateOf(index)}
+                        difficulty={difficultyOfLevel(index)}
+                        onPress={() => openLevel(index)}
+                      />
                     </Appear>
                   </View>
                 </View>
@@ -212,6 +244,7 @@ const styles = scaledStyles({
     zIndex: 2,
   },
   titleBox: { flex: 1, alignItems: 'center' },
+  counters: { alignItems: 'flex-end', gap: 6 },
   title: { fontSize: 22, fontWeight: '900', color: UI.ink },
   stars: { fontSize: 14, fontWeight: '800', color: UI.coin },
   section: { alignItems: 'center', paddingVertical: SECTION_PADDING },
@@ -246,6 +279,15 @@ const styles = scaledStyles({
   dotDone: { backgroundColor: '#9fcf9d' },
   nodeSlot: { position: 'absolute', width: TILE },
   node: { width: TILE, height: TILE + DEPTH },
+  lockedHard: { opacity: 0.6 },
+  difficultyRow: { position: 'absolute', bottom: -12, left: -30, right: -30, alignItems: 'center' },
+  difficulty: {
+    paddingHorizontal: 7,
+    paddingVertical: 1,
+    borderRadius: 9,
+    borderWidth: 2,
+  },
+  difficultyText: { fontSize: 11, fontWeight: '900', color: '#ffffff' },
   tile: {
     position: 'absolute',
     top: 0,
