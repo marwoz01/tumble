@@ -119,12 +119,9 @@ function ShopCard({
       }}
       style={({ pressed }) => [{ width }, pressed && styles.pressed]}
     >
-      <View
-        style={[
-          styles.card,
-          { borderColor: previewed ? UI.accent : EDGE, borderBottomColor: previewed ? UI.accent : tier.edge },
-        ]}
-      >
+      {/* The chunky edge is a layer under the card, so the card keeps one even border with round corners. */}
+      <View style={[styles.cardEdge, { backgroundColor: previewed ? UI.accent : tier.edge }]} />
+      <View style={[styles.card, { borderColor: previewed ? UI.accent : EDGE }]}>
         <View style={[styles.cardTop, { backgroundColor: tier.band }]}>
           <Text style={styles.cardName} numberOfLines={1}>
             {localize(skin.name)}
@@ -266,20 +263,25 @@ export function SkinsScreen() {
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + sc(24) }]}>
         <View style={[styles.panel, { width: gridWidth }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={STRINGS.viewSkin}
-            onPress={() => {
-              playSound('tap');
-              setViewing(true);
-            }}
-            style={({ pressed }) => [styles.stage, pressed && styles.pressed]}
-          >
+          <View style={styles.stage}>
             <SkinPreview skin={preview} />
-            <View style={styles.zoom} pointerEvents="none">
-              <Text style={styles.zoomText}>⤢</Text>
-            </View>
-          </Pressable>
+            {/* Above the 3D view, which takes touches for itself on phones: a tap anywhere opens the viewer. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={STRINGS.viewSkin}
+              onPress={() => {
+                playSound('tap');
+                setViewing(true);
+              }}
+              style={styles.stageTap}
+            >
+              {({ pressed }) => (
+                <View style={[styles.zoom, pressed && styles.zoomPressed]}>
+                  <Text style={styles.zoomText}>⤢</Text>
+                </View>
+              )}
+            </Pressable>
+          </View>
           <View style={styles.previewBar}>
             <Text style={styles.previewName} testID="preview-name" numberOfLines={1}>
               {localize(preview.name)}
@@ -357,6 +359,8 @@ const styles = scaledStyles({
     overflow: 'hidden',
   },
   stage: { width: '100%' },
+  stageTap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  zoomPressed: { transform: [{ scale: 0.9 }], backgroundColor: UI.background },
   zoom: {
     position: 'absolute',
     right: 12,
@@ -385,11 +389,12 @@ const styles = scaledStyles({
   note: { fontSize: 14, fontWeight: '700', color: UI.muted, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.96 }] },
+  cardEdge: { position: 'absolute', left: 0, right: 0, top: 4, height: 150, borderRadius: UI.radius },
   card: {
     height: 150,
+    marginBottom: 4,
     borderRadius: UI.radius,
     borderWidth: 2,
-    borderBottomWidth: 5,
     backgroundColor: UI.card,
     alignItems: 'center',
     overflow: 'hidden',

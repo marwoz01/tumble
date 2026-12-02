@@ -20,7 +20,7 @@ import {
 import { WORLD_ISLAND_WIDTH, islandPlace } from './biomeArt';
 import { BIOME_LOOKS, type BiomeLook } from './biomeLook';
 import { Button } from './Button';
-import { Appear, ClimbingScroll, FloatingIsland } from './mapParts';
+import { ClimbingScroll, FloatingIsland } from './mapParts';
 import { sc, scaledStyles } from './scale';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -215,20 +215,18 @@ export function BiomeMapScreen() {
                     />
                   ))}
                 <View style={[styles.slot, { left: x - sc(ISLAND / 2), top: y }]}>
-                  <Appear delay={row * 110}>
-                    <Unlocking active={!locked && row >= seenBiomes} color={look.accent}>
-                      <BiomeTile
-                        biome={section.id}
-                        look={look}
-                        name={localize(section.name)}
-                        progress={biomeProgress(row, completed)}
-                        locked={locked}
-                        current={row === current}
-                        lockedNote={lockedNote}
-                        onPress={() => showBiome(row)}
-                      />
-                    </Unlocking>
-                  </Appear>
+                  <Unlocking active={!locked && row >= seenBiomes} color={look.accent}>
+                    <BiomeTile
+                      biome={section.id}
+                      look={look}
+                      name={localize(section.name)}
+                      progress={biomeProgress(row, completed)}
+                      locked={locked}
+                      current={row === current}
+                      lockedNote={lockedNote}
+                      onPress={() => showBiome(row)}
+                    />
+                  </Unlocking>
                 </View>
               </View>
             );

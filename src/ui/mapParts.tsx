@@ -52,13 +52,13 @@ export function ClimbingScroll({
   );
 }
 
-/** Pops in after `delay` ms. */
+/** Pops in after `delay` ms: a little bounce in size, always visible (nothing on a map ever seems to load late). */
 export function Appear({ delay, children }: { delay: number; children: ReactNode }) {
   const [progress] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: 360,
+      duration: 300,
       delay,
       easing: Easing.out(Easing.back(1.8)),
       useNativeDriver: true,
@@ -69,8 +69,7 @@ export function Appear({ delay, children }: { delay: number; children: ReactNode
   return (
     <Animated.View
       style={{
-        opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
-        transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+        transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }],
       }}
     >
       {children}

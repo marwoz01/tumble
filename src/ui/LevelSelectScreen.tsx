@@ -208,7 +208,7 @@ export function LevelSelectScreen() {
                       />
                     ))}
                   <View style={[styles.nodeSlot, { left: x - sc(TILE / 2), top: y }]}>
-                    <Appear delay={row * 45}>
+                    <Appear delay={row * 25}>
                       <LevelNode
                         index={index}
                         state={stateOf(index)}
