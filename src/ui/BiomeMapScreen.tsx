@@ -25,7 +25,6 @@ import { sc, scaledStyles } from './scale';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
-import { LivesPill } from './Lives';
 
 /** Vertical distance between biomes on the path, and its zigzag (fractions of the width). */
 const ROW = 190;
@@ -181,10 +180,7 @@ export function BiomeMapScreen() {
           <Text style={styles.title}>{STRINGS.world}</Text>
           <Text style={styles.stars}>{STRINGS.stars(countStars(LEVELS, completed))}</Text>
         </View>
-        <View style={styles.counters}>
-          <LivesPill compact />
-          <WalletPill amount={wallet} />
-        </View>
+        <WalletPill amount={wallet} />
       </View>
 
       <ClimbingScroll height={sc(pathHeight)} focus={focus} bottomInset={insets.bottom}>
@@ -248,7 +244,6 @@ const styles = scaledStyles({
     zIndex: 2,
   },
   titleBox: { flex: 1, alignItems: 'center' },
-  counters: { alignItems: 'flex-end', gap: 6 },
   title: { fontSize: 22, fontWeight: '900', color: UI.ink },
   stars: { fontSize: 14, fontWeight: '800', color: UI.coin },
   path: { position: 'relative', alignSelf: 'center' },

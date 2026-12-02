@@ -1,10 +1,11 @@
 import { BIOME_SECTIONS, LEVELS } from '../../levels';
+import { MIN_MS_BETWEEN_ADS, WINS_BETWEEN_ADS, startAdPacing } from '../adPacing';
+import { setAds } from '../ads';
 import { setFeedback } from '../feedback';
 import { MAX_PENDING_ROLLS, backTarget, nextLevelAfterWin, selectShownState, useGameStore } from '../gameStore';
 import { initialState, step } from '../../game/rules';
-import { nextMove } from '../../game/solver';
+import { nextMove, solve } from '../../game/solver';
 import { DIRECTIONS, type Direction, type GameState } from '../../game/types';
-import { FULL_LIVES, LIVES_REFILL_PRICE, MAX_LIVES, livesAt } from '../lives';
 import { countStars, useProgressStore, type LevelProgress } from '../progressStore';
 import { DAILY_GIFTS, FIRST_WIN_COINS, HINT_PRICE, PERFECT_BONUS_COINS, REPLAY_COINS } from '../rewards';
 
@@ -22,6 +23,22 @@ function finishAnimations() {
     if (head) store().rollAnimated(head.id);
   }
 }
+
+/** Level index of (biome, position within the biome). */
+const at = (biome: number, position: number): number => {
+  const index = BIOME_SECTIONS[biome]?.levelIndices[position];
+  if (index === undefined) throw new Error(`no level ${biome}/${position}`);
+  return index;
+};
+
+const completedUpTo = (biome: number, count: number): Record<string, LevelProgress> => {
+  const completed: Record<string, LevelProgress> = {};
+  for (let position = 0; position < count; position++) {
+    const level = LEVELS[at(biome, position)];
+    if (level) completed[level.id] = { bestMoves: level.minMoves };
+  }
+  return completed;
+};
 
 describe('gameStore', () => {
   const roll = jest.fn();
@@ -86,54 +103,106 @@ describe('gameStore', () => {
     expect(win).toHaveBeenCalledTimes(1);
   });
 
-  describe('lives', () => {
-    const lives = () => livesAt(useProgressStore.getState().lives, Date.now()).count;
-    const fall = () => {
+  it('a fall costs nothing: the level can be tried again and again', () => {
+    for (let i = 0; i < 10; i++) {
       store().move('west');
       finishAnimations();
-    };
+    }
+    store().move('east');
+    expect(store().session.moves).toBe(1);
+  });
 
-    it('a fall costs a life; a restart or a win does not', () => {
-      fall();
-      expect(lives()).toBe(MAX_LIVES - 1);
-      store().restart();
-      store().move('east');
-      store().move('east');
-      expect(lives()).toBe(MAX_LIVES - 1);
+  describe('ads between levels', () => {
+    const showBetweenLevels = jest.fn(() => Promise.resolve(true));
+    const showPrivacyOptions = jest.fn(() => Promise.resolve());
+    /** A win and its "Next" are due for an ad: enough wins, long enough since the last one. */
+    const due = () =>
+      useGameStore.setState({ adPacing: { wins: WINS_BETWEEN_ADS, since: Date.now() - MIN_MS_BETWEEN_ADS } });
+
+    /** Plays a level to the win card along its shortest solution. */
+    function win(index: number) {
+      const level = LEVELS[index];
+      const path = level ? solve(level) : null;
+      if (!path) throw new Error(`level ${index} has no solution`);
+      store().openLevel(index);
+      for (const direction of path) {
+        store().move(direction);
+        finishAnimations();
+      }
+      expect(store().winVisible).toBe(true);
+    }
+
+    beforeEach(() => {
+      showBetweenLevels.mockClear();
+      showBetweenLevels.mockImplementation(() => Promise.resolve(true));
+      setAds({ showBetweenLevels, showPrivacyOptions });
+      useProgressStore.setState({ completed: completedUpTo(0, 10) });
     });
 
-    it('losing the last life brings up the "out of lives" sheet and stops play', () => {
-      for (let i = 0; i < MAX_LIVES; i++) fall();
-      expect(lives()).toBe(0);
-      expect(store().livesPrompt).toBe(true);
-      const moves = store().session.moves;
-      store().move('east');
-      expect(store().session.moves).toBe(moves);
-      store().closeLivesPrompt();
-      expect(store().screen).toBe('levels');
+    afterAll(() => setAds({ showBetweenLevels: () => Promise.resolve(false), showPrivacyOptions }));
+
+    it('every win counts towards the next ad', () => {
+      useGameStore.setState({ adPacing: startAdPacing(Date.now()) });
+      win(at(1, 0));
+      expect(store().adPacing.wins).toBe(1);
     });
 
-    it('without lives a level does not open; once a life is back it opens', () => {
-      useProgressStore.setState({ lives: { count: 0, since: Date.now() } });
-      store().showLevels();
-      store().openLevel(1);
-      expect(store().screen).toBe('levels');
-      expect(store().livesPrompt).toBe(true);
-      useProgressStore.getState().addLife();
-      store().continueWithLives();
-      expect(store().screen).toBe('game');
-      expect(store().levelIndex).toBe(1);
-      expect(lives()).toBe(1);
+    it('when an ad is due, "Next" shows it, then opens the next level and starts the count again', async () => {
+      win(at(1, 0));
+      due();
+      await store().continueAfterWin();
+      expect(showBetweenLevels).toHaveBeenCalledTimes(1);
+      expect(store()).toMatchObject({ screen: 'game', levelIndex: at(1, 1), leavingWin: false });
+      expect(store().adPacing.wins).toBe(0);
     });
 
-    it('a full refill costs coins, and only when lives are missing', () => {
-      useProgressStore.setState({ wallet: LIVES_REFILL_PRICE + 1 });
-      expect(useProgressStore.getState().buyLives()).toBe(false);
-      fall();
-      expect(useProgressStore.getState().buyLives()).toBe(true);
-      expect(useProgressStore.getState()).toMatchObject({ wallet: 1, lives: FULL_LIVES });
-      fall();
-      expect(useProgressStore.getState().buyLives()).toBe(false);
+    it('no ad before the first biome is finished, or before enough wins', async () => {
+      useProgressStore.setState({ completed: completedUpTo(0, 8) });
+      win(at(0, 8));
+      due();
+      await store().continueAfterWin();
+      useProgressStore.setState({ completed: completedUpTo(0, 10) });
+      win(at(1, 0));
+      useGameStore.setState({ adPacing: { wins: WINS_BETWEEN_ADS - 1, since: 0 } });
+      await store().continueAfterWin();
+      expect(showBetweenLevels).not.toHaveBeenCalled();
+      expect(store().levelIndex).toBe(at(1, 1));
+    });
+
+    it('no ad sooner than the minimum time since the last one', async () => {
+      win(at(1, 0));
+      useGameStore.setState({ adPacing: { wins: 10, since: Date.now() - MIN_MS_BETWEEN_ADS + 30_000 } });
+      await store().continueAfterWin();
+      expect(showBetweenLevels).not.toHaveBeenCalled();
+    });
+
+    it('no ad after the win that finishes a biome', async () => {
+      useProgressStore.setState({ completed: { ...completedUpTo(0, 10), ...completedUpTo(1, 9) } });
+      win(at(1, 9));
+      expect(store().lastReward?.biomeSkin).not.toBeNull();
+      due();
+      await store().continueAfterWin();
+      expect(showBetweenLevels).not.toHaveBeenCalled();
+      expect(store().screen).toBe('biomes');
+    });
+
+    it('with no ad ready the game goes on, and the ad stays due', async () => {
+      showBetweenLevels.mockImplementation(() => Promise.resolve(false));
+      win(at(1, 0));
+      due();
+      await store().continueAfterWin();
+      expect(store().levelIndex).toBe(at(1, 1));
+      expect(store().adPacing.wins).toBe(WINS_BETWEEN_ADS);
+    });
+
+    it('"Next" pressed again while the ad plays does nothing', async () => {
+      win(at(1, 0));
+      due();
+      const first = store().continueAfterWin();
+      await store().continueAfterWin();
+      await first;
+      expect(showBetweenLevels).toHaveBeenCalledTimes(1);
+      expect(store().levelIndex).toBe(at(1, 1));
     });
   });
 
@@ -277,21 +346,6 @@ describe('gameStore', () => {
 });
 
 describe('navigation between biomes', () => {
-  /** Level index of (biome, position within the biome). */
-  const at = (biome: number, position: number): number => {
-    const index = BIOME_SECTIONS[biome]?.levelIndices[position];
-    if (index === undefined) throw new Error(`no level ${biome}/${position}`);
-    return index;
-  };
-  const completedUpTo = (biome: number, count: number): Record<string, LevelProgress> => {
-    const completed: Record<string, LevelProgress> = {};
-    for (let position = 0; position < count; position++) {
-      const level = LEVELS[at(biome, position)];
-      if (level) completed[level.id] = { bestMoves: level.minMoves };
-    }
-    return completed;
-  };
-
   it('"Play" opens the level map of the biome the player is climbing', () => {
     useProgressStore.getState().reset();
     useGameStore.getState().play();

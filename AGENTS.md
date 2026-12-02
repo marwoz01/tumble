@@ -37,9 +37,15 @@ A 3D rolling-block puzzle. Screens switch through `screen` in `src/store/gameSto
   Boards grow: the last four levels of each biome are bigger on average than the previous biome's (tested).
   Difficulty marks (`levelDifficulty` in `biomes.ts`): positions 4 and 8 are hard, the finale super hard (meadow: only a
   hard finale); hard levels need more moves than the level before, pay ×2/×3 coins and show a warning banner.
-- Lives (`src/store/lives.ts`, pure): 5, a fall costs one, one comes back every 30 min; with none left the "out of lives"
-  sheet (`LivesSheet`) offers the countdown, a rewarded ad (a placeholder countdown until an ad network is connected)
-  or a full refill for coins.
+- No lives in 1.0: a fall only starts the level over (the removed lives system is in git history, commit 767d415).
+- Ads (Google AdMob, `react-native-google-mobile-ads`): only full-screen ads between levels, when "Next" is pressed on
+  the win card. When, is decided by `src/store/adPacing.ts` (pure, tested): never before the first biome is finished,
+  at most one per 3 wins and 4 minutes, never after the win that finishes a biome; not saved, each app start is ad-free.
+  The store calls the `AdsPort` (`src/store/ads.ts`); `src/ads/adNetwork.ts` is the native side (Google's consent
+  form, SDK, interstitial, music paused while an ad plays), `adNetwork.web.ts` a no-op. Ads and the consent form start
+  at the first app start after the first biome. Development builds show Google's test ads; release builds show none
+  until our ad unit ids are set in `adNetwork.ts` (and our AdMob app ids replace Google's sample ones in `app.json`).
+  The library is native: Expo Go and development builds made before it simply run without ads.
 - `npm run generate -- --moves 14-20 --teleport` — level generator (`src/game/generator.ts`, run by `scripts/generate-levels.ts` through Node type stripping); prints candidates to pick by hand. `--min-tiles N` asks for bigger boards.
 - `src/scene/` — React Three Fiber scene. Import R3F only through `src/scene/r3f.ts` (native) / `r3f.web.ts` (web preview).
   Colours come from the biome theme (`useBiomeTheme()`, `src/scene/biomeThemes.ts`), provided inside each Canvas; never import

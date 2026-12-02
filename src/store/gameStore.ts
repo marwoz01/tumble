@@ -4,8 +4,9 @@ import { applyMove, createSession, restart, type Session } from '../game/session
 import { nextMove } from '../game/solver';
 import type { BlockState, Direction, GameState, StepOutcome } from '../game/types';
 import { BIOME_SECTIONS, LEVELS, biomeIndexOfLevel } from '../levels';
+import { adDue, adShown, countWinForAds, startAdPacing, type AdPacing } from './adPacing';
+import { ads } from './ads';
 import { feedback } from './feedback';
-import { livesAt } from './lives';
 import { furthestOpenBiome, isLevelOpen, useProgressStore, type LevelProgress } from './progressStore';
 import type { WinReward } from './rewards';
 
@@ -89,19 +90,16 @@ interface GameStoreState {
   readonly hint: Hint | null;
   /** What the last win paid (shown on the win card). */
   readonly lastReward: WinReward | null;
-  /** The "out of lives" sheet is up: after the last life fell off, or on opening a level with none left. */
-  readonly livesPrompt: boolean;
-  /** The level the player tried to open without lives; it opens once a life is back. */
-  readonly pendingLevel: number | null;
+  /** When ads may come next (see adPacing); not saved, every app start begins ad-free. */
+  readonly adPacing: AdPacing;
+  /** "Next" on the win card was pressed and an ad may be playing: further presses wait. */
+  readonly leavingWin: boolean;
 
   /** "Play" on the home screen: the level map of the biome the player is climbing. */
   readonly play: () => void;
-  /** Opens a level, or the "out of lives" sheet when no life is left. */
   readonly openLevel: (index: number) => void;
-  /** Closes the "out of lives" sheet; in a level with no life left, back to the level map. */
-  readonly closeLivesPrompt: () => void;
-  /** A life is back (waited, ad, bought): closes the sheet and opens the level the player was going to. */
-  readonly continueWithLives: () => void;
+  /** "Next" on the win card: the next level (or the biome map), after an ad when one is due. */
+  readonly continueAfterWin: () => Promise<void>;
   readonly showHome: () => void;
   readonly showBiomes: () => void;
   /** The level map of one biome. */
@@ -137,16 +135,12 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
   nextEventId: 1,
   hint: null,
   lastReward: null,
-  livesPrompt: false,
-  pendingLevel: null,
+  adPacing: startAdPacing(Date.now()),
+  leavingWin: false,
 
   play: () => get().showBiome(furthestOpenBiome(useProgressStore.getState().completed)),
 
-  openLevel: (index) => {
-    if (livesAt(useProgressStore.getState().lives, Date.now()).count <= 0) {
-      set({ livesPrompt: true, pendingLevel: index });
-      return;
-    }
+  openLevel: (index) =>
     set((state) => ({
       screen: 'game',
       biomeIndex: biomeIndexOfLevel(index),
@@ -158,21 +152,28 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       winVisible: false,
       hint: null,
       lastReward: null,
-      livesPrompt: false,
-      pendingLevel: null,
-    }));
-  },
+      leavingWin: false,
+    })),
 
-  closeLivesPrompt: () => {
-    const { screen } = get();
-    set({ livesPrompt: false, pendingLevel: null });
-    if (screen === 'game' && livesAt(useProgressStore.getState().lives, Date.now()).count <= 0) get().showLevels();
-  },
-
-  continueWithLives: () => {
-    const { pendingLevel } = get();
-    set({ livesPrompt: false, pendingLevel: null });
-    if (pendingLevel !== null) get().openLevel(pendingLevel);
+  continueAfterWin: async () => {
+    const { levelIndex, lastReward, adPacing, leavingWin, winVisible } = get();
+    if (leavingWin || !winVisible) return;
+    const { completed } = useProgressStore.getState();
+    // The celebration of a finished biome (its skin, the next biome opening) is never cut by an ad.
+    const finishedBiome = lastReward?.biomeSkin != null;
+    if (!finishedBiome && adDue(adPacing, Object.keys(completed).length, Date.now())) {
+      set({ leavingWin: true });
+      const shown = await ads()
+        .showBetweenLevels()
+        .catch(() => false);
+      if (shown) set({ adPacing: adShown(Date.now()) });
+      set({ leavingWin: false });
+      // The player may have left the win card while the ad was loading or playing.
+      if (!get().winVisible) return;
+    }
+    const next = nextLevelAfterWin(levelIndex, useProgressStore.getState().completed);
+    if (next !== null) get().openLevel(next);
+    else get().showBiomes();
   },
 
   showHome: () => set({ screen: 'home', queue: [], winVisible: false, hint: null }),
@@ -203,7 +204,7 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
 
   move: (direction) => {
     const state = get();
-    if (state.queue.length >= MAX_PENDING_ROLLS || state.livesPrompt) return;
+    if (state.queue.length >= MAX_PENDING_ROLLS) return;
     const { session, outcome, step } = applyMove(state.session, direction);
     if (outcome === null || step === null) return;
     const event: RollEvent = {
@@ -216,10 +217,16 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
       teleported: step.teleported,
       carried: step.carried,
     };
-    if (outcome === 'fell') useProgressStore.getState().loseLife();
-    const lastReward =
-      outcome === 'won' ? useProgressStore.getState().recordWin(session.level.id, session.moves, session.level.minMoves) : null;
-    set({ session, queue: [...state.queue, event], nextEventId: state.nextEventId + 1, hint: null, lastReward });
+    const won = outcome === 'won';
+    const lastReward = won ? useProgressStore.getState().recordWin(session.level.id, session.moves, session.level.minMoves) : null;
+    set({
+      session,
+      queue: [...state.queue, event],
+      nextEventId: state.nextEventId + 1,
+      hint: null,
+      lastReward,
+      adPacing: won ? countWinForAds(state.adPacing) : state.adPacing,
+    });
   },
 
   restart: () =>
@@ -242,14 +249,8 @@ export const useGameStore = create<GameStoreState>()((set, get) => ({
         set({ queue: rest });
         return;
       case 'fell':
-        // The fall has been shown: the level starts over, or, with no life left, the "out of lives" sheet comes up.
-        set({
-          session: restart(state.session),
-          queue: [],
-          epoch: state.epoch + 1,
-          hint: null,
-          livesPrompt: livesAt(useProgressStore.getState().lives, Date.now()).count <= 0,
-        });
+        // The fall has been shown: the level starts over.
+        set({ session: restart(state.session), queue: [], epoch: state.epoch + 1, hint: null });
         return;
       case 'won':
         feedback().win();

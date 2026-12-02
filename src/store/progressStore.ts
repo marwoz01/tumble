@@ -17,7 +17,6 @@ import {
   type Reward,
   type WinReward,
 } from './rewards';
-import { FULL_LIVES, LIVES_REFILL_PRICE, gainLives, livesAt, loseLife, type Lives } from './lives';
 
 export interface LevelProgress {
   readonly bestMoves: number;
@@ -39,8 +38,6 @@ interface ProgressState {
   readonly gift: GiftProgress;
   /** How many biomes the player has seen open on the world map (newer ones get an unlock animation). */
   readonly seenBiomes: number;
-  /** Lives as last changed; read them through `livesAt(lives, Date.now())` (lost ones come back with time). */
-  readonly lives: Lives;
   /** Records a completed level and pays its reward. */
   readonly recordWin: (levelId: string, moves: number, minMoves: number) => WinReward;
   /** Takes one hint; false when none are left. */
@@ -55,12 +52,6 @@ interface ProgressState {
   readonly claimDailyGift: (today: number) => Reward | null;
   /** The world map showed the biomes open so far. */
   readonly markBiomesSeen: (count: number) => void;
-  /** Falling off costs a life. */
-  readonly loseLife: () => void;
-  /** One life for watching an ad. */
-  readonly addLife: () => void;
-  /** All lives back for wallet coins; false when the wallet is short or the lives are full. */
-  readonly buyLives: () => boolean;
   readonly reset: () => void;
 }
 
@@ -72,7 +63,6 @@ const INITIAL = {
   ownedSkins: [],
   gift: NO_GIFT_PROGRESS,
   seenBiomes: 1,
-  lives: FULL_LIVES,
 } as const;
 
 export const useProgressStore = create<ProgressState>()(
@@ -133,22 +123,13 @@ export const useProgressStore = create<ProgressState>()(
         return claimed.reward;
       },
       markBiomesSeen: (count) => set((state) => (count > state.seenBiomes ? { seenBiomes: count } : state)),
-      loseLife: () => set((state) => ({ lives: loseLife(state.lives, Date.now()) })),
-      addLife: () => set((state) => ({ lives: gainLives(state.lives, 1, Date.now()) })),
-      buyLives: () => {
-        const { wallet, lives } = get();
-        const now = Date.now();
-        if (wallet < LIVES_REFILL_PRICE || livesAt(lives, now).since === null) return false;
-        set({ wallet: wallet - LIVES_REFILL_PRICE, lives: FULL_LIVES });
-        return true;
-      },
       reset: () => set(INITIAL),
     }),
     {
       name: 'tumble-progress',
-      version: 6,
+      version: 7,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ completed, hints, wallet, skin, ownedSkins, gift, seenBiomes, lives }) => ({
+      partialize: ({ completed, hints, wallet, skin, ownedSkins, gift, seenBiomes }) => ({
         completed,
         hints,
         wallet,
@@ -156,11 +137,10 @@ export const useProgressStore = create<ProgressState>()(
         ownedSkins,
         gift,
         seenBiomes,
-        lives,
       }),
       // v1: completed; v2: + hints, skin; v3: + secrets; v4: wallet, owned skins (secrets included), daily gift;
       // v5: biomes seen open (a migrated player has seen every biome already open: no animation for them);
-      // v6: lives (a migrated player starts with all of them).
+      // v6: lives (a migrated player starts with all of them); v7: no lives in 1.0 (a saved one is dropped).
       migrate: (persisted) => migrateProgress(persisted),
     },
   ),
@@ -218,8 +198,8 @@ export function openBiomeCount(completed: Readonly<Record<string, LevelProgress>
 
 /** Saved progress of any older version, brought up to date. */
 export function migrateProgress(persisted: unknown) {
-  const old = (persisted ?? {}) as { secrets?: readonly string[] } & Partial<typeof INITIAL>;
-  const { secrets, ...rest } = old;
+  const old = (persisted ?? {}) as { secrets?: readonly string[]; lives?: unknown } & Partial<typeof INITIAL>;
+  const { secrets, lives: _lives, ...rest } = old;
   const completed = rest.completed ?? {};
   return {
     ...INITIAL,

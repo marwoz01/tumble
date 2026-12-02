@@ -9,7 +9,6 @@ import { HINT_PRICE } from '../store/rewards';
 import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { DIFFICULTY_LOOKS } from './difficultyLook';
-import { LivesPill } from './Lives';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 
@@ -58,10 +57,7 @@ export function Hud() {
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <View pointerEvents="box-none" style={[styles.top, { paddingTop: insets.top + sc(8) }]}>
-        <View style={styles.left}>
-          <Button label={STRINGS.levels} onPress={showLevels} />
-          <LivesPill compact timer={false} />
-        </View>
+        <Button label={STRINGS.levels} onPress={showLevels} />
         <View style={styles.title}>
           <Text style={styles.levelNumber}>{STRINGS.level(levelIndex + 1)}</Text>
           {look && (
@@ -114,7 +110,6 @@ const styles = scaledStyles({
     paddingHorizontal: 16,
     gap: 12,
   },
-  left: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1, alignItems: 'center' },
   tag: { marginTop: 2, maxWidth: '100%', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, borderWidth: 1.5 },
   tagText: { fontSize: 11, fontWeight: '900', color: '#ffffff' },

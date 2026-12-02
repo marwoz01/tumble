@@ -12,7 +12,6 @@ import { Button } from './Button';
 import { STRINGS } from './strings';
 import { UI } from './theme';
 import { WalletPill } from './Wallet';
-import { LivesPill } from './Lives';
 import { Appear, Avatar, ClimbingScroll, FloatingIsland, floatingIslandHeight } from './mapParts';
 import { BIOME_ART, MAP_ISLAND_WIDTH, MAP_PROP_WIDTH, propPlace } from './biomeArt';
 import { BIOME_LOOKS } from './biomeLook';
@@ -162,10 +161,7 @@ export function LevelSelectScreen() {
           <Text style={styles.title}>{localize(section.name)}</Text>
           <Text style={styles.stars}>{STRINGS.stars(progress.stars)}</Text>
         </View>
-        <View style={styles.counters}>
-          <LivesPill compact />
-          <WalletPill amount={wallet} />
-        </View>
+        <WalletPill amount={wallet} />
       </View>
 
       <ClimbingScroll height={sc(CONTENT_TOP + sectionHeight(count))} focus={focus} bottomInset={insets.bottom}>
@@ -245,7 +241,6 @@ const styles = scaledStyles({
     zIndex: 2,
   },
   titleBox: { flex: 1, alignItems: 'center' },
-  counters: { alignItems: 'flex-end', gap: 6 },
   title: { fontSize: 22, fontWeight: '900', color: UI.ink },
   stars: { fontSize: 14, fontWeight: '800', color: UI.coin },
   section: { alignItems: 'center', paddingVertical: SECTION_PADDING },

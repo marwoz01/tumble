@@ -115,6 +115,8 @@ let musicBiome: BiomeId | null = null;
 /** Browsers only allow audio after the first tap or key press. */
 let webUnlocked = Platform.OS !== 'web';
 let appActive = true;
+/** An ad is on screen: the music waits for it to close. */
+let held = false;
 
 /** Ramps a player's volume to `to` over `ms`, then calls `done`. */
 function fadeVolume(player: AudioPlayer, to: number, ms: number, done?: () => void): void {
@@ -160,7 +162,7 @@ export function currentMusicBiome(): BiomeId | null {
 function syncMusic(): void {
   if (!music) return;
   try {
-    const shouldPlay = useSettingsStore.getState().music && appActive && webUnlocked;
+    const shouldPlay = useSettingsStore.getState().music && appActive && webUnlocked && !held;
     if (shouldPlay && !music.playing) music.play();
     if (!shouldPlay && music.playing) music.pause();
   } catch {
@@ -201,6 +203,12 @@ export function initAudio(): void {
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
   }
+  syncMusic();
+}
+
+/** Pauses the music while an ad plays (it has its own sound) and resumes it afterwards. */
+export function setMusicHeld(value: boolean): void {
+  held = value;
   syncMusic();
 }
 

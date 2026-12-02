@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { ads, useAdsStore } from '../store/ads';
 import { useSettingsStore } from '../store/settingsStore';
 import { scaledStyles } from './scale';
 import { Button } from './Button';
@@ -26,8 +27,9 @@ function Row({ label, settingKey }: { label: string; settingKey: Key }) {
   );
 }
 
-/** Sound, music and vibration switches. */
+/** Sound, music and vibration switches, and the ad privacy choices where the law asks for them. */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
+  const privacyOptions = useAdsStore((s) => s.privacyOptions);
   const [enter] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.spring(enter, { toValue: 1, friction: 7, tension: 90, useNativeDriver: true }).start();
@@ -47,6 +49,11 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           <Row label={STRINGS.soundEffects} settingKey="sound" />
           <Row label={STRINGS.music} settingKey="music" />
           <Row label={STRINGS.vibration} settingKey="haptics" />
+          {privacyOptions && (
+            <View style={styles.actions}>
+              <Button label={STRINGS.adPrivacy} onPress={() => void ads().showPrivacyOptions()} />
+            </View>
+          )}
           <View style={styles.actions}>
             <Button label={STRINGS.close} variant="primary" onPress={onClose} />
           </View>

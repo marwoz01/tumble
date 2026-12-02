@@ -23,10 +23,10 @@ Hang it over the edge and it falls. Climb the world map from a flowery meadow al
 • Every world brings its own idea: cracking ice, gold that opens a tomb, levers and rope bridges, rafts, lava stones, portals. Each is taught without a word of text, then mixed with the ones before.
 • Every world looks and sounds its own: colours, scenery, weather and music.
 • Every level is checked by a solver: you always see the minimum number of moves. Can you match it?
-• Stuck? A hint arrow shows the next move of the shortest solution. One hard level never blocks you: skip ahead, the next world opens at 7 of 10.
+• Stuck? A hint arrow shows the next move of the shortest solution, and one hard level never blocks you: play the next ones and come back to it.
 • Collect coins for skins, and earn a special skin for finishing each world.
 • A daily gift every day you come back.
-• Plays offline. No account, no tracking.
+• No lives, no waiting: fall off as often as it takes. Plays offline, no account.
 
 ## Polski
 
@@ -48,18 +48,21 @@ Wysunięty za krawędź – spada. Wspinaj się po mapie świata od kwiecistej �
 • Każdy świat ma swój pomysł: pękający lód, złoto otwierające grobowiec, dźwignie i mosty linowe, tratwy, kamienie z lawy, portale. Gra uczy go bez słowa tekstu, a potem miesza z poprzednimi.
 • Każdy świat wygląda i brzmi inaczej: kolory, krajobraz, pogoda i muzyka.
 • Każdy poziom sprawdza solver: zawsze widzisz minimalną liczbę ruchów. Dasz radę ją wyrównać?
-• Utknąłeś? Strzałka podpowiedzi pokaże następny ruch najkrótszego rozwiązania. Jeden trudny poziom cię nie zatrzyma: kolejny świat otwiera się po 7 z 10.
+• Utknąłeś? Strzałka podpowiedzi pokaże następny ruch najkrótszego rozwiązania, a jeden trudny poziom cię nie zatrzyma: zagraj w kolejne i wróć do niego.
 • Zbieraj monety na skórki, a za ukończenie każdego świata zdobądź wyjątkową skórkę.
 • Prezent za każdy dzień powrotu.
-• Działa offline. Bez konta, bez śledzenia.
+• Bez żyć i czekania: spadaj, ile trzeba. Działa offline, bez konta.
 
 ## Store forms
 
 - **Category:** Games → Puzzle (both stores).
-- **Age rating:** no violence, no gambling, no user content, no ads, no purchases → 4+ (Apple), PEGI 3 / Everyone (Play).
-- **App Privacy (Apple):** "Data Not Collected".
-- **Data safety (Play):** no data collected, no data shared.
-- **Target audience (Play):** 13+ is the simplest choice. Choosing ages under 13 brings in the Families policy, which matters once ads arrive.
+- **Ads:** "Yes, my app contains ads" (Play Console). Ads are limited to PG content (`maxAdContentRating` in
+  `src/ads/adNetwork.ts`); check that the age rating chosen below fits that, or lower it to G.
+- **Age rating:** no violence, no gambling, no user content, no purchases, contains ads → PEGI 3 / Everyone (Play), 4+ (Apple).
+- **App Privacy (Apple) and Data safety (Play):** the game collects nothing itself, but the Google Mobile Ads SDK does
+  (device/advertising identifiers, approximate location from the IP address, ad interactions, diagnostics) for
+  advertising. Fill both forms from Google's own guidance for the Google Mobile Ads SDK, which lists the exact answers.
+- **Target audience (Play):** 13+. Choosing ages under 13 brings in the Families policy and its stricter ad rules.
 - **Privacy policy URL:** host `store/privacy-policy.md` (e.g. GitHub Pages or a Notion page) and paste its link in both stores.
 - **Screenshots:** `npm run screenshots` → `store/screenshots/<language>/<device>/`.
 - **Feature graphic (Play):** `store/feature-graphic.png` (1024 × 500), made by `npm run icons`.

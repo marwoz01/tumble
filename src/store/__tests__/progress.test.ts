@@ -10,7 +10,6 @@ import {
   useProgressStore,
   type LevelProgress,
 } from '../progressStore';
-import { FULL_LIVES } from '../lives';
 import { BIOME_COMPLETE_COINS, FIRST_WIN_COINS, PERFECT_BONUS_COINS } from '../rewards';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -131,9 +130,15 @@ describe('biome rewards', () => {
   it('a player from before biomes has seen every biome already open', () => {
     const migrated = migrateProgress({ completed: done(...first(0, 10), ...first(1, 10)), wallet: 5 });
     expect(migrated.seenBiomes).toBe(3);
-    expect(migrated.lives).toEqual(FULL_LIVES);
     expect(migrated.wallet).toBe(5);
     expect(migrateProgress(undefined).seenBiomes).toBe(1);
+  });
+
+  it('a save from the version with lives drops them and keeps the rest', () => {
+    const migrated = migrateProgress({ completed: done(...first(0, 3)), wallet: 40, lives: { count: 2, since: 0 } });
+    expect(migrated).not.toHaveProperty('lives');
+    expect(migrated.wallet).toBe(40);
+    expect(Object.keys(migrated.completed)).toHaveLength(3);
   });
 
   it('remembers the biomes seen, never going back', () => {

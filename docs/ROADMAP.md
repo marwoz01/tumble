@@ -55,7 +55,7 @@ Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadz
   upadek, restart, podpowiedzi, każda mechanika oraz przejście każdego poziomu w minimum ruchów w prawdziwej aplikacji.
 - ✅ ESLint (`npm run lint`).
 
-## Wydanie 1.0 (bez monetyzacji)
+## Wydanie 1.0
 
 - ✅ Identyfikatory (`com.marcelgames.tumble`), iPad (pełny ekran, pion), `eas.json` z profilami i auto-numeracją buildów.
 - ✅ Ikona, ikona adaptacyjna i monochromatyczna Androida, splash, grafika do Play – `npm run icons`.
@@ -80,12 +80,23 @@ Do każdej mechaniki: wygląd w scenie, animacja, testy logiki, poziomy wprowadz
 
 ## Etap 5 – monetyzacja
 
-| Element | Pomysł |
+Decyzja 2026-12-02: wersja 1.0 bez żyć, z rzadkimi reklamami pełnoekranowymi między poziomami.
+
+| Element | Stan |
 |---|---|
-| **Życia** | 5 żyć, jedno życie za spadek, odnawianie co ~20 min; reklama z nagrodą daje życie. |
-| **Reklamy pełnoekranowe** | Dopiero gdy gracz się wciągnie (np. od poziomu 10–15), potem co kilka poziomów, z rosnącą częstotliwością. W tym reklamy grywalne – to format sieci reklamowej, nie musimy ich budować. |
-| **Reklamy z nagrodą** | Dobrowolne: życie, podpowiedź, skórka. |
-| **Zakup „bez reklam”** | Jednorazowy zakup w aplikacji, wyłącza reklamy pełnoekranowe. |
+| **Życia** | Odpadły w 1.0: spadek tylko zaczyna poziom od nowa (kod żyć w historii, commit 767d415). |
+| **Reklamy pełnoekranowe** | ✅ W kodzie (AdMob): tylko po wygranej, przy „Dalej”; nigdy na Łące, najwyżej co 3 wygrane i co 4 minuty, nigdy po ukończeniu biomu. Zasady: `src/store/adPacing.ts`. |
+| **Reklamy z nagrodą** | Później. Dobrowolne: podpowiedź, cofnięcie ruchu po spadku. |
+| **Zakup „bez reklam”** | Później. Jednorazowy zakup w aplikacji. |
+
+Do zrobienia przed wydaniem z reklamami:
+- Konto AdMob: aplikacje Android i iOS → ich identyfikatory w `app.json` (teraz przykładowe od Google), jednostki
+  reklamowe pełnoekranowe → `RELEASE_INTERSTITIAL` w `src/ads/adNetwork.ts` (bez nich wersja sklepowa nie pokazuje reklam).
+- AdMob → „Prywatność i wiadomości”: komunikat zgody RODO (formularz zgody pokazuje gra), opcjonalnie komunikat ATT na iOS.
+- Nowy development build (`eas build --profile development`) – biblioteka reklam jest natywna; sprawdzić reklamę testową,
+  formularz zgody (`debugGeography` EEA) i przycisk „Prywatność reklam” w ustawieniach.
+- Polityka prywatności (zaktualizowana) pod publicznym adresem; formularze sklepów (`store/listing.md`).
+- Opcjonalnie: `app-ads.txt` na stronie dewelopera, lista `skAdNetworkItems` dla iOS.
 
 Wymagania techniczne (dlatego to ostatni etap):
 - Reklamy i zakupy wymagają natywnych bibliotek, których **nie ma w Expo Go** – potrzebny development build
@@ -97,6 +108,5 @@ Wymagania techniczne (dlatego to ostatni etap):
 ## Decyzje do podjęcia
 
 - ~~D1 – pola otwierane w czasie czy w ruchach?~~ Ustalone: w ruchach.
-- **D2 – życia a spadki.** Spadek jest w tej grze głównym sposobem uczenia się planszy, więc odbieranie życia
-  za każdy spadek może frustrować. Do ustalenia przed etapem 5.
+- ~~D2 – życia a spadki.~~ Ustalone: w 1.0 bez żyć – spadek jest głównym sposobem uczenia się planszy.
 - ~~D3 – waluta skórek~~ Monety (portfel); gwiazdki zostały jako odznaka idealnego przejścia.

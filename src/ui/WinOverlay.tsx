@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { playSound } from '../audio/audio';
 import { feedback } from '../store/feedback';
-import { nextLevelAfterWin, useGameStore } from '../store/gameStore';
+import { useGameStore } from '../store/gameStore';
 import { useProgressStore } from '../store/progressStore';
 import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
@@ -98,12 +98,10 @@ export function WinOverlay() {
   const levelIndex = useGameStore((s) => s.levelIndex);
   const moves = useGameStore((s) => s.session.moves);
   const minMoves = useGameStore((s) => s.session.level.minMoves);
-  const openLevel = useGameStore((s) => s.openLevel);
   const restart = useGameStore((s) => s.restart);
-  const showBiomes = useGameStore((s) => s.showBiomes);
+  const continueAfterWin = useGameStore((s) => s.continueAfterWin);
   const reward = useGameStore((s) => s.lastReward);
   const wallet = useProgressStore((s) => s.wallet);
-  const completed = useProgressStore((s) => s.completed);
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const [pillWidth, setPillWidth] = useState(90);
@@ -140,7 +138,6 @@ export function WinOverlay() {
   }, [visible, backdrop, card, title, badge, payout, actions]);
 
   if (!visible) return null;
-  const next = nextLevelAfterWin(levelIndex, completed);
   const perfect = moves <= minMoves;
   const difficulty = difficultyOfLevel(levelIndex);
   const hardLook = DIFFICULTY_LOOKS[difficulty];
@@ -227,11 +224,8 @@ export function WinOverlay() {
             ]}
           >
             <Button label={STRINGS.again} onPress={restart} />
-            {next !== null ? (
-              <Button label={STRINGS.next} variant="primary" onPress={() => openLevel(next)} />
-            ) : (
-              <Button label={STRINGS.next} variant="primary" onPress={showBiomes} />
-            )}
+            {/* The next level, or the biome map when it is still closed; an ad may come first (see adPacing). */}
+            <Button label={STRINGS.next} variant="primary" onPress={() => void continueAfterWin()} />
           </Animated.View>
         </Animated.View>
       </View>

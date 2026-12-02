@@ -10,7 +10,6 @@ import { sc, scaledStyles } from './scale';
 import { Button } from './Button';
 import { ChunkyButton } from './ChunkyButton';
 import { DailyGift } from './DailyGift';
-import { LivesPill } from './Lives';
 import { SettingsSheet } from './SettingsSheet';
 import { STRINGS } from './strings';
 import { UI } from './theme';
@@ -51,10 +50,7 @@ export function HomeScreen() {
       <HomeScene />
 
       <View style={[styles.topBar, { paddingTop: insets.top + sc(10) }]} pointerEvents="box-none">
-        <View style={styles.topLeft}>
-          <Button label="⚙️" accessibilityLabel={STRINGS.settings} onPress={() => setSettingsOpen(true)} />
-          <LivesPill />
-        </View>
+        <Button label="⚙️" accessibilityLabel={STRINGS.settings} onPress={() => setSettingsOpen(true)} />
         <WalletPill amount={wallet} />
       </View>
 
@@ -119,7 +115,6 @@ const styles = scaledStyles({
     alignItems: 'center',
     paddingHorizontal: 16,
   },
-  topLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   titleBox: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   title: { fontSize: 64, fontWeight: '900', color: UI.accent, letterSpacing: 1 },
   titleShadow: {
